@@ -1,0 +1,85 @@
+# HopeConnect — Phased Product & Engineering Roadmap
+
+**Aligned with Seva Innovation Challenge 2026 Pitch Deck**
+
+> Mission: An AI-powered platform connecting families, police, and volunteers, with authorised public CCTV scanning, to locate missing persons in India within the critical first **72 hours**.
+
+---
+
+## Roadmap Overview & Live Progress
+
+| Phase | Target Horizon | Focus | Status |
+|---|---|---|---|
+| **Phase 0** | Immediate | Bug Fixes, Crash Resolution & Dark Mode Stabilization | ✅ **Completed** |
+| **Phase 1** | Month 1 (Working Prototype+) | Offline On-Device AI Face Cache, 72-Hour Critical Window, Privacy Masking | 🚧 **In Progress (Core Built)** |
+| **Phase 2** | Months 1–6 | Police Portal (Web Dashboard) & Police/Authority Case Actions + Backend Abstraction | 🚧 **In Progress (Portal & Repo Scaffolded)** |
+| **Phase 3** | Months 3–6 | AWS Cloud Migration (DynamoDB, S3, Cognito, Lambda, Rekognition, API Gateway, SNS) | 📋 **Planned (Adapter Interface Ready)** |
+| **Phase 4** | Months 6–12 | Authorised Public CCTV Scanning Pilot & Multilingual Support (Marathi, Hindi) | 🚧 **In Progress (Hindi & Marathi Localization Built)** |
+
+---
+
+## Phase 0 — Bug Fixes & Dark Mode Stabilization ✅
+- **Dark Mode Switch Crash Fix**:
+  - Centralised theme initialization in `ThemeHelper` and `MyApplication.onCreate()` so Night Mode applies before Activity inflation instead of mid-`onCreate()`.
+  - Fixed `values-night/themes.xml` parent (`Theme.Material3.DayNight.NoActionBar`) and dark status/navigation bar colours.
+  - Added lifecycle guards (`isFinishing() || isDestroyed()`, `isAdded() && getView() != null`) before `Glide.with(...)` and UI updates across `ProfileActivity`, `MainActivity`, `ExploreActivity`, `EditProfileActivity`, `ChatRoomActivity`, `MissedFragment`, `MatchFragment`, `AdminOverviewFragment`, `AdminReportDetailSheet`, and `NotificationActivity`.
+  - Preserved fragment state on configuration/theme changes in `ExploreActivity` (`savedInstanceState` check).
+  - Cleaned stray XML in `res/color/switch_track_color.xml` and dark-mode contrast in `item_notification.xml` and `MainActivity` filter buttons.
+- **Critical App Crash & Logic Fixes**:
+  - Fixed `Color.parseColor("@color/...")` crashes in `NotificationAdapter` and `MissedPersonDetailActivity` PDF export.
+  - Fixed `NewReportActivity` photo upload completion race condition (`AtomicInteger`) and active-report limit query.
+  - Fixed `MatchFragment` bucket ID (`REPORT_BUCKET_ID`), non-approved status filtering, stream leaks, large-bitmap OOM downsampling, and TFLite/MLKit resource cleanup.
+  - Fixed `PendingReportAdapter`, `ApprovedReportAdapter`, and `AdminReportModel` to load `photoUrls` from `REPORT_BUCKET_ID`.
+  - Fixed `NotificationsActivity` switch-listener recursion and `DateUtils` UTC-aware ISO timestamp parsing.
+
+---
+
+## Phase 1 — Working Prototype Completion (Offline AI & 72-Hour Critical Window)
+Planned PPT goals: *"On-device AI face matching that works offline"*, *"Within the critical first 72 hours"*, *"Hidden phone numbers and moderated reports protect privacy"*.
+
+1. **Offline Face Embedding Cache (`FaceEmbeddingCache`)** — ✅ Built
+   - SQLite-backed local store (`hoppe_face_cache.db`) persisting 192-D MobileFaceNet embeddings + report metadata (`id`, `name`, `age`, `gender`, `status`, `city`, `photoUrl`, `createdAt`).
+   - Automatically caches embeddings during online face matching and background sync.
+   - Enables `MatchFragment` to run full cosine-similarity matching **100% offline** when network is unavailable or offline mode is chosen.
+2. **72-Hour Critical Response Window (`DateUtils` + UI Badges)** — ✅ Built
+   - Tracks elapsed hours from report creation (`< 24h` CRITICAL, `<= 72h` 72h Window).
+   - Surfaces urgency indicators on case cards (`ReportAdapter`) and case details (`MissedPersonDetailActivity`).
+3. **Privacy-First Contact Relay** — 📋 Next in Phase 1
+   - Toggle to mask raw phone numbers in public cards and route first contact via in-app secure chat or masked relay.
+
+---
+
+## Phase 2 — Police Portal & Authority Workflow
+Planned PPT goals: *"NEW: Police portal to manage cases, act on matches and upload reports"*, *"Web dashboard for authorities (AWS Amplify)"*.
+
+1. **Backend Abstraction (`CaseRepository`)** — ✅ Built
+   - Clean repository interface decoupling UI from Appwrite so AWS DynamoDB/API Gateway can be swapped in Phase 3 without UI rewrites.
+2. **Police Web Portal (`police-portal/`)** — ✅ Foundation Built
+   - Responsive single-page Police Command Dashboard (`police-portal/index.html`, `styles.css`, `app.js`) deployable to AWS Amplify / static hosting.
+   - Supports case queue filtering (`Pending`, `Active 72h`, `Matched`, `Resolved`), FIR / station verification workflow, match alert review, and official police report creation.
+3. **In-App Police / Authority Role** — 📋 Next in Phase 2
+   - Extend `logged_in_role` (`user`, `police`, `admin`) with station ID verification and direct case escalation from Android to the Police Portal.
+
+---
+
+## Phase 3 — AWS Cloud Migration & Cloud AI Pipeline
+Planned PPT timeline: *3 months (DynamoDB, S3, Cognito) & 6 months (Lambda, Rekognition, API Gateway, EC2/ECS)*.
+
+1. **Data & Auth Migration**:
+   - DynamoDB tables (`Users`, `Reports`, `Sightings`, `Matches`, `Chats`, `AuditLogs`) with GSI on `status` and `createdAt`.
+   - S3 encrypted media buckets with presigned upload/view URLs.
+   - Amazon Cognito user pools + Police/Admin RBAC groups.
+2. **Cloud Face Matching & APIs**:
+   - API Gateway + AWS Lambda endpoints implementing the `CaseRepository` contract.
+   - Amazon Rekognition Face Collections (`IndexFaces`, `SearchFacesByImage`) for high-accuracy cloud verification complementing on-device MobileFaceNet.
+
+---
+
+## Phase 4 — Authorised CCTV Scanning Pilot & Multilingual Support (Marathi & Hindi)
+Planned PPT timeline: *12 months (CCTV scanning pilot, SNS alerts, Marathi and Hindi)*.
+
+1. **Multilingual Support (English, Hindi `hi`, Marathi `mr`)** — ✅ Core Built
+   - Added `LocaleHelper` and `values-hi/strings.xml` + `values-mr/strings.xml` for core app navigation, reporting, matching, and profile controls.
+   - Added in-app Language Switcher in `ProfileActivity`.
+2. **Authorised Public CCTV Scanning Pilot** — 📋 Planned
+   - Edge/ECS RTSP frame-sampling worker using police-authorised public camera feeds only, publishing match alerts via AWS SNS + in-app `NotificationActivity`, with strict privacy & audit logging.

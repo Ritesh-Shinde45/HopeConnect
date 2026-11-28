@@ -96,7 +96,9 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
         ImageView ivPhoto = v.findViewById(R.id.iv_detail_photo);
 
         if (!photoId.isEmpty()) {
-            String url = AppwriteService.ENDPOINT
+            String url = photoId.startsWith("http")
+                    ? photoId
+                    : AppwriteService.ENDPOINT
                     + "/storage/buckets/"
                     + AppwriteService.REPORT_BUCKET_ID
                     + "/files/"
@@ -186,14 +188,16 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
                         + "/view?project="
                         + AppwriteService.PROJECT_ID;
 
-                if (getActivity() == null) return;
-                getActivity().runOnUiThread(() ->
-                        Glide.with(this)
-                                .load(url)
-                                .diskCacheStrategy(DiskCacheStrategy.ALL)
-                                .placeholder(R.drawable.person_placeholder)
-                                .error(R.drawable.person_placeholder)
-                                .into(ivPhoto));
+                if (!isAdded() || getActivity() == null) return;
+                getActivity().runOnUiThread(() -> {
+                    if (!isAdded() || getView() == null) return;
+                    Glide.with(this)
+                            .load(url)
+                            .diskCacheStrategy(DiskCacheStrategy.ALL)
+                            .placeholder(R.drawable.person_placeholder)
+                            .error(R.drawable.person_placeholder)
+                            .into(ivPhoto);
+                });
 
             } catch (Exception e) {
                 Log.w(TAG, "loadFirstReportPhoto: " + e.getMessage());
@@ -220,8 +224,9 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
                 String displayName = !name.isEmpty() ? name
                         : (!username.isEmpty() ? "@" + username : "Unknown");
 
-                if (getActivity() == null) return;
+                if (!isAdded() || getActivity() == null) return;
                 getActivity().runOnUiThread(() -> {
+                    if (!isAdded() || getView() == null) return;
                     tvName.setText(displayName);
 
                     if (!photoFileId.isEmpty()) {

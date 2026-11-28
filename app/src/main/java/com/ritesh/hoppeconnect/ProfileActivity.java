@@ -46,7 +46,7 @@ public class ProfileActivity extends AppCompatActivity {
     private CircleImageView profileImage;
     private TextView tvUserName, tvLocation;
     private LinearLayout layoutEditProfile, layoutChangePassword, layoutNotifications;
-    private LinearLayout layoutAbout, layoutPrivacy, layoutHelp, layoutLogout;
+    private LinearLayout layoutAbout, layoutPrivacy, layoutHelp, layoutLanguage, layoutLogout;
     private LinearLayout layoutMyReports;
     private BottomNavigationView bottomNav;
     private FrameLayout imagePreviewContainer;
@@ -73,7 +73,6 @@ public class ProfileActivity extends AppCompatActivity {
         }
 
         initializeViews();
-        loadProfile();
         setupClickListeners();
         setupBottomNavigation();
     }
@@ -92,19 +91,13 @@ public class ProfileActivity extends AppCompatActivity {
         layoutAbout = findViewById(R.id.layoutAbout);
         layoutPrivacy = findViewById(R.id.layoutPrivacy);
         layoutHelp = findViewById(R.id.layoutHelp);
+        layoutLanguage = findViewById(R.id.layoutLanguage);
         layoutLogout = findViewById(R.id.layoutLogout);
         layoutMyReports = findViewById(R.id.layoutMyReports);
         imagePreviewContainer = findViewById(R.id.imagePreviewContainer);
         fullImagePreview = findViewById(R.id.fullImagePreview);
         blurOverlay = findViewById(R.id.blurOverlay);
         bottomNav = findViewById(R.id.bottomNav);
-    }
-    private void applyThemePreference() {
-        boolean isDark = getSharedPreferences("settings", MODE_PRIVATE)
-                .getBoolean("dark_mode", false);
-        AppCompatDelegate.setDefaultNightMode(
-                isDark ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO
-        );
     }
     private void loadProfile() {
         new Thread(() -> {
@@ -119,13 +112,15 @@ public class ProfileActivity extends AppCompatActivity {
                 Map<String, Object> data = (Map<String, Object>) doc.getData();
 
                 runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+
                     Object name = data.get("name");
                     Object location = data.get("address");
                     if (name != null) tvUserName.setText(name.toString());
                     if (location != null) tvLocation.setText(location.toString());
 
                     Object photoId = data.get("photoId");
-                    if (photoId != null) {
+                    if (photoId != null && !photoId.toString().isEmpty()) {
                         String url = AppwriteService.ENDPOINT
                                 + "/storage/buckets/"
                                 + AppwriteService.USERS_BUCKET_ID
@@ -145,8 +140,10 @@ public class ProfileActivity extends AppCompatActivity {
                 });
             } catch (Exception e) {
                 Log.e(TAG, "load error", e);
-                runOnUiThread(() ->
-                        Toast.makeText(ProfileActivity.this, "Load failed", Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    Toast.makeText(ProfileActivity.this, "Load failed", Toast.LENGTH_LONG).show();
+                });
             }
         }).start();
     }
@@ -358,13 +355,11 @@ public class ProfileActivity extends AppCompatActivity {
         ivBack.setOnClickListener(v -> finish());
 
         ivThemeToggle.setOnClickListener(v -> {
-            SharedPreferences prefs = getSharedPreferences("settings", MODE_PRIVATE);
-            boolean isDark = prefs.getBoolean("dark_mode", false);
-            boolean newMode = !isDark;
-            prefs.edit().putBoolean("dark_mode", newMode).apply();
-            AppCompatDelegate.setDefaultNightMode(
-                    newMode ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO
-            );
+            if (isFinishing() || isDestroyed()) return;
+            if (imagePreviewContainer != null && imagePreviewContainer.getVisibility() == View.VISIBLE) {
+                imagePreviewContainer.setVisibility(View.GONE);
+            }
+            ThemeHelper.toggleTheme(this);
         });
 
         profileImage.setOnClickListener(v -> openImagePreview());
@@ -393,6 +388,9 @@ public class ProfileActivity extends AppCompatActivity {
 
         layoutHelp.setOnClickListener(v ->
                 startActivity(new Intent(this, HelpSupportActivity.class)));
+
+        if (layoutLanguage != null)
+            layoutLanguage.setOnClickListener(v -> showLanguageDialog());
 
         if (layoutBuyTea != null)
             layoutBuyTea.setOnClickListener(v ->
@@ -424,6 +422,31 @@ public class ProfileActivity extends AppCompatActivity {
         });
     }
 
+    private void showLanguageDialog() {
+        final String[] codes = {LocaleHelper.LANG_EN, LocaleHelper.LANG_HI, LocaleHelper.LANG_MR};
+        final String[] labels = {
+                getString(R.string.lang_english),
+                getString(R.string.lang_hindi),
+                getString(R.string.lang_marathi)
+        };
+        String current = LocaleHelper.getSavedLanguage(this);
+        int checked = 0;
+        for (int i = 0; i < codes.length; i++) {
+            if (codes[i].equals(current)) {
+                checked = i;
+                break;
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.select_language_title)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    LocaleHelper.setLanguage(this, codes[which]);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private void showLogoutDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("Logout")
@@ -435,8 +458,14 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void performLogout() {
         getSharedPreferences("hoppe_prefs", MODE_PRIVATE).edit().clear().apply();
+        new Thread(() -> {
+            try {
+                AppwriteHelper.deleteCurrentSession(AppwriteService.getAccount());
+            } catch (Exception ignored) {}
+        }).start();
         Toast.makeText(this, "Logged out", Toast.LENGTH_SHORT).show();
-        Intent intent = new Intent(this, RegisterActivity.class);
+        Intent intent = new Intent(this, LoginActivity.class);
+        intent.putExtra("explicit_login", true);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();

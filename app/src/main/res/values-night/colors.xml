@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Primary / Brand -->
+    <color name="primary">#7986CB</color>
+    <color name="primary_light">#1A1F3C</color>
+    <color name="brand_primary">#E8EAFF</color>
+    <color name="brand_secondary">#90CAF9</color>
+    <color name="brand_secondary2">#90CAF9</color>
+
+    <!-- Basic -->
+    <color name="white">#1A1A2E</color>
+    <color name="black">#FFFFFF</color>
+    <color name="whiteb">#000000</color>
+    <color name="whitep">#1A1F3C</color>
+
+    <!-- Borders -->
+    <color name="border_light">#2C2C3E</color>
+    <color name="border_medium">#3A3A4E</color>
+
+    <!-- Chip Backgrounds -->
+    <color name="chip_success_bg">#1B3A2A</color>
+    <color name="chip_warning_bg">#3A2E0A</color>
+
+    <!-- Backgrounds -->
+    <color name="background">#0F0F1A</color>
+    <color name="bg_primary">#1A1A2E</color>
+    <color name="bg_secondary">#16213E</color>
+    <color name="bg_tertiary">#1E1E30</color>
+
+    <!-- Text -->
+    <color name="text_primary">#E8E8F0</color>
+    <color name="text_secondary">#A0A0B8</color>
+    <color name="text_tertiary">#7A7A9A</color>
+    <color name="text_hint">#5A5A7A</color>
+    <color name="text_light_gray">#8888AA</color>
+
+    <!-- Status -->
+    <color name="status_success">#4CAF50</color>
+    <color name="status_danger">#EF5350</color>
+    <color name="status_warning">#FFA726</color>
+    <color name="status_info">#42A5F5</color>
+    <color name="status_missing">#EF9A9A</color>
+    <color name="status_found">#A5D6A7</color>
+
+    <!-- Filter Buttons -->
+    <color name="filter_bg_selected">#1A2A3A</color>
+    <color name="filter_border">#2C2C3E</color>
+    <color name="fire_orange">#FF8C5A</color>
+    <color name="filter_icon_selected">#90CAF9</color>
+
+    <!-- Navigation -->
+    <color name="nav_unselected">#5A5A7A</color>
+
+    <!-- Navy / Accent -->
+    <color name="navy_primary">#E8EAFF</color>
+    <color name="navy_chip">#3A4070</color>
+    <color name="accent_blue">#7B8FFF</color>
+    <color name="accent_green">#50E39E</color>
+    <color name="accent_orange">#FFB07A</color>
+    <color name="accent_gold">#FFD07A</color>
+    <color name="surface_bg">#16213E</color>
+    <color name="muted_text">#6A7498</color>
+    <color name="url_text">#7A7EBD</color>
+    <color name="filter_text_selected">#90CAF9</color>
+    <color name="prim2">#5A5A7A</color>
+    <color name="wpurple">#000000</color>
+    <color name="subdesc">#7A7A9A</color>
+    <color name="bg_secondary2">#000000</color>
+
+    <!-- Action button semantics (night) -->
+    <color name="action_download_bg">#1A1F3C</color>
+    <color name="action_download_icon">#90CAF9</color>
+    <color name="action_email_bg">#2A1F0A</color>
+    <color name="action_email_icon">#FFB07A</color>
+    <color name="action_call_bg">#2A1010</color>
+    <color name="action_call_icon">#EF9A9A</color>
+    <color name="action_chat_bg">#0A2A15</color>
+    <color name="action_chat_icon">#50E39E</color>
+    <color name="chatbg">#000000</color>
+
+</resources>

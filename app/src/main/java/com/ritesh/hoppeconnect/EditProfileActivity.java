@@ -133,20 +133,17 @@ public class EditProfileActivity extends AppCompatActivity {
 
             try {
 
-                InputStream is = getContentResolver().openInputStream(uri);
-
-                ByteArrayOutputStream bos = new ByteArrayOutputStream();
-
-                byte[] buffer = new byte[8192];
-                int read;
-
-                while ((read = is.read(buffer)) != -1) {
-                    bos.write(buffer, 0, read);
+                byte[] bytes;
+                try (InputStream is = getContentResolver().openInputStream(uri);
+                     ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+                    if (is == null) throw new Exception("Cannot open selected image");
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = is.read(buffer)) != -1) {
+                        bos.write(buffer, 0, read);
+                    }
+                    bytes = bos.toByteArray();
                 }
-
-                is.close();
-
-                byte[] bytes = bos.toByteArray();
 
                 Storage storage = AppwriteService.getStorage();
 
@@ -173,6 +170,7 @@ public class EditProfileActivity extends AppCompatActivity {
                 );
 
                 runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
 
                     String url = AppwriteService.ENDPOINT
                             + "/storage/buckets/"
@@ -225,6 +223,7 @@ public class EditProfileActivity extends AppCompatActivity {
                         (Map<String, Object>) doc.getData();
 
                 runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
 
                     setText(binding.etFullName, data, "name");
                     setText(binding.etEmail, data, "email");
@@ -234,7 +233,7 @@ public class EditProfileActivity extends AppCompatActivity {
 
                     Object photoId = data.get("photoId");
 
-                    if (photoId != null) {
+                    if (photoId != null && !photoId.toString().isEmpty()) {
 
                         String url = AppwriteService.ENDPOINT
                                 + "/storage/buckets/"

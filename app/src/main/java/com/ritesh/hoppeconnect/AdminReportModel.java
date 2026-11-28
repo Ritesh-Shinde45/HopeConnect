@@ -29,12 +29,26 @@ public class AdminReportModel {
         Map<String, Object> d = (Map<String, Object>) doc.getData();
         String iso  = doc.getCreatedAt();
         String date = (iso != null && iso.length() >= 10) ? iso.substring(0, 10) : "—";
+        String photo = s(d, "photoFileId");
+        if (photo.isEmpty()) {
+            Object rawUrls = d.get("photoUrls");
+            if (rawUrls instanceof java.util.List<?>) {
+                for (Object item : (java.util.List<?>) rawUrls) {
+                    if (item != null && !item.toString().trim().isEmpty()) {
+                        photo = item.toString().trim();
+                        break;
+                    }
+                }
+            }
+        }
+        String reporter = s(d, "reportedBy");
+        if (reporter.isEmpty()) reporter = s(d, "userId");
         return new AdminReportModel(
                 doc.getId(),
                 s(d, "name"),         s(d, "age"),       s(d, "gender"),
                 s(d, "location"),     s(d, "status", "pending"),
-                s(d, "reportedBy"),   s(d, "reporterName"),
-                s(d, "contact"),      s(d, "photoFileId"),
+                reporter,             s(d, "reporterName"),
+                s(d, "contact"),      photo,
                 s(d, "description"),  date
         );
     }

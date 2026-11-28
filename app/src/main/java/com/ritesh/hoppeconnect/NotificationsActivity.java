@@ -16,6 +16,7 @@ public class NotificationsActivity extends AppCompatActivity {
 
     private SharedPreferences preferences;
     private static final String PREFS_NAME = "NotificationPrefs";
+    private boolean suppressListeners = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,13 +41,18 @@ public class NotificationsActivity extends AppCompatActivity {
     }
 
     private void loadNotificationSettings() {
-       
-        switchAllNotifications.setChecked(preferences.getBoolean("all_notifications", true));
+        suppressListeners = true;
+        boolean allEnabled = preferences.getBoolean("all_notifications", true);
+        switchAllNotifications.setChecked(allEnabled);
         switchNewPosts.setChecked(preferences.getBoolean("new_posts", true));
         switchComments.setChecked(preferences.getBoolean("comments", true));
         switchEvents.setChecked(preferences.getBoolean("events", true));
         switchEmailDigest.setChecked(preferences.getBoolean("email_digest", false));
         switchPromotional.setChecked(preferences.getBoolean("promotional", false));
+        switchNewPosts.setEnabled(allEnabled);
+        switchComments.setEnabled(allEnabled);
+        switchEvents.setEnabled(allEnabled);
+        suppressListeners = false;
     }
 
     private void setupClickListeners() {
@@ -54,6 +60,8 @@ public class NotificationsActivity extends AppCompatActivity {
 
        
         switchAllNotifications.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (suppressListeners) return;
+            suppressListeners = true;
             savePreference("all_notifications", isChecked);
 
            
@@ -61,54 +69,69 @@ public class NotificationsActivity extends AppCompatActivity {
                 switchNewPosts.setChecked(false);
                 switchComments.setChecked(false);
                 switchEvents.setChecked(false);
+                savePreference("new_posts", false);
+                savePreference("comments", false);
+                savePreference("events", false);
             }
 
            
             switchNewPosts.setEnabled(isChecked);
             switchComments.setEnabled(isChecked);
             switchEvents.setEnabled(isChecked);
+            suppressListeners = false;
         });
 
        
         switchNewPosts.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (suppressListeners) return;
             savePreference("new_posts", isChecked);
             updateMasterSwitch();
         });
 
        
         switchComments.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (suppressListeners) return;
             savePreference("comments", isChecked);
             updateMasterSwitch();
         });
 
        
         switchEvents.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (suppressListeners) return;
             savePreference("events", isChecked);
             updateMasterSwitch();
         });
 
        
         switchEmailDigest.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (suppressListeners) return;
             savePreference("email_digest", isChecked);
         });
 
        
         switchPromotional.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (suppressListeners) return;
             savePreference("promotional", isChecked);
         });
     }
 
     private void updateMasterSwitch() {
-       
+        suppressListeners = true;
         boolean anyEnabled = switchNewPosts.isChecked() ||
                 switchComments.isChecked() ||
                 switchEvents.isChecked();
 
         if (!anyEnabled && switchAllNotifications.isChecked()) {
             switchAllNotifications.setChecked(false);
+            savePreference("all_notifications", false);
+            switchNewPosts.setEnabled(false);
+            switchComments.setEnabled(false);
+            switchEvents.setEnabled(false);
         } else if (anyEnabled && !switchAllNotifications.isChecked()) {
             switchAllNotifications.setChecked(true);
+            savePreference("all_notifications", true);
         }
+        suppressListeners = false;
     }
 
     private void savePreference(String key, boolean value) {

@@ -9,6 +9,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -53,15 +54,15 @@ public class NotificationAdapter extends RecyclerView.Adapter<NotificationAdapte
         switch (n.type) {
             case NotificationModel.TYPE_ANNOUNCEMENT:
                 h.tvBadge.setText("ANNOUNCEMENT");
-                h.tvBadge.setBackgroundColor(Color.parseColor("@color/status_warning"));
+                h.tvBadge.setBackgroundColor(ContextCompat.getColor(ctx, R.color.status_warning));
                 break;
             case NotificationModel.TYPE_MY_REPORT:
                 h.tvBadge.setText("YOUR REPORT");
-                h.tvBadge.setBackgroundColor(Color.parseColor("@color/status_success"));
+                h.tvBadge.setBackgroundColor(ContextCompat.getColor(ctx, R.color.status_success));
                 break;
             default:
                 h.tvBadge.setText("REPORT");
-                h.tvBadge.setBackgroundColor(Color.parseColor("@color/status_info"));
+                h.tvBadge.setBackgroundColor(ContextCompat.getColor(ctx, R.color.status_info));
                 break;
         }
 

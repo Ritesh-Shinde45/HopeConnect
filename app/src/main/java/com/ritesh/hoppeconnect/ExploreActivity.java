@@ -90,9 +90,19 @@ public class ExploreActivity extends AppCompatActivity {
         setupBottomNavigation();
         setupBackPress();
 
-        selectedCategory = CAT_MISSED;
+        if (savedInstanceState != null) {
+            selectedCategory = savedInstanceState.getInt("selected_category", CAT_MISSED);
+        } else {
+            selectedCategory = CAT_MISSED;
+            replaceFragmentSafely(MissedFragment.newInstance());
+        }
         updateCategoryVisualState();
-        replaceFragmentSafely(MissedFragment.newInstance());
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("selected_category", selectedCategory);
     }
 
 
@@ -101,23 +111,11 @@ public class ExploreActivity extends AppCompatActivity {
 
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
-        // Fixed: use ContextCompat instead of Color.parseColor with @color reference
-        window.setStatusBarColor(ContextCompat.getColor(this, R.color.navy_primary));
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null) {
-                controller.setSystemBarsAppearance(
-                        0,
-                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                );
-            }
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            View decorView = window.getDecorView();
-            int flags = decorView.getSystemUiVisibility();
-            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            decorView.setSystemUiVisibility(flags);
-        }
+        int statusColor = ThemeHelper.isDarkMode(this)
+                ? Color.parseColor("#121629")
+                : ContextCompat.getColor(this, R.color.navy_primary);
+        window.setStatusBarColor(statusColor);
+        ThemeHelper.applyStatusBarAppearance(this, false);
     }
 
 
@@ -227,7 +225,8 @@ public class ExploreActivity extends AppCompatActivity {
                 Object photoId = data.get("photoId");
 
                 runOnUiThread(() -> {
-                    if (photoId != null && profileImage != null) {
+                    if (isDestroyed() || isFinishing()) return;
+                    if (photoId != null && profileImage != null && !photoId.toString().isEmpty()) {
                         String url = AppwriteService.ENDPOINT
                                 + "/storage/buckets/"
                                 + AppwriteService.USERS_BUCKET_ID

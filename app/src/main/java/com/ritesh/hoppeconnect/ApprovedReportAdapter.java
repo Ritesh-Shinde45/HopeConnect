@@ -49,12 +49,17 @@ public class ApprovedReportAdapter extends RecyclerView.Adapter<ApprovedReportAd
         h.tvStatus.setText(r.status.toUpperCase());
 
         if (!r.photoFileId.isEmpty()) {
-            String url = AppwriteService.ENDPOINT + "/storage/buckets/"
-                    + AppwriteService.USERS_BUCKET_ID + "/files/"
+            String url = r.photoFileId.startsWith("http")
+                    ? r.photoFileId
+                    : AppwriteService.ENDPOINT + "/storage/buckets/"
+                    + AppwriteService.REPORT_BUCKET_ID + "/files/"
                     + r.photoFileId + "/view?project=" + AppwriteService.PROJECT_ID;
             Glide.with(ctx).load(url)
                     .placeholder(R.drawable.profile_placeholder)
+                    .error(R.drawable.profile_placeholder)
                     .into(h.ivPhoto);
+        } else {
+            h.ivPhoto.setImageResource(R.drawable.profile_placeholder);
         }
 
         h.btnResolved.setOnClickListener(v -> listener.onMarkResolved(r, h.getAdapterPosition()));

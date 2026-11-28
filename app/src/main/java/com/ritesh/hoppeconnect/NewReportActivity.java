@@ -107,13 +107,7 @@ public class NewReportActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.new_report);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            getWindow().getInsetsController().setSystemBarsAppearance(
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-            );
-        }
+        ThemeHelper.applyStatusBarAppearance(this, true);
 
         try { AppwriteService.init(getApplicationContext()); }
         catch (Exception e) { Log.w(TAG, "init: " + e.getMessage()); }
@@ -388,20 +382,18 @@ public class NewReportActivity extends AppCompatActivity {
     private void checkLimitThenUpload(String userId) {
         if (databases == null) { uploadAndSave(userId); return; }
         try {
-            databases.listDocuments(DATABASE_ID, COLLECTION_ID, new ArrayList<>(),
+            List<String> q = Arrays.asList(
+                    io.appwrite.Query.Companion.equal("userId", userId),
+                    io.appwrite.Query.Companion.equal("status", "active"),
+                    io.appwrite.Query.Companion.limit(MAX_REPORTS + 1)
+            );
+            databases.listDocuments(DATABASE_ID, COLLECTION_ID, q,
                     new CoroutineCallback<DocumentList<Map<String, Object>>>((result, error) -> {
-                        if (error != null) { uploadAndSave(userId); return; }
-                        int count = 0;
-                        for (io.appwrite.models.Document<Map<String, Object>> doc
-                                : result.getDocuments()) {
-                            Map<String, Object> m = doc.getData();
-                            Object uid = m.get("userId");
-                            Object st  = m.get("status");
-                            if (uid != null && uid.toString().equals(userId)
-                                    && st != null && st.toString().equals("active")) count++;
-                        }
+                        if (error != null || result == null) { uploadAndSave(userId); return; }
+                        int count = result.getDocuments().size();
                         if (count >= MAX_REPORTS) {
                             runOnUiThread(() -> {
+                                if (isDestroyed() || isFinishing()) return;
                                 Toast.makeText(this,
                                         "You already have " + MAX_REPORTS + " active reports.",
                                         Toast.LENGTH_LONG).show();
@@ -425,18 +417,22 @@ public class NewReportActivity extends AppCompatActivity {
 
         if (toUpload.isEmpty()) {
             runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) return;
                 Toast.makeText(this, "No photos to upload", Toast.LENGTH_SHORT).show();
                 btnSubmit.setEnabled(true);
             });
             return;
         }
 
-        runOnUiThread(() -> Toast.makeText(this,
-                "Uploading " + toUpload.size() + " photo(s)…", Toast.LENGTH_SHORT).show());
+        runOnUiThread(() -> {
+            if (!isDestroyed() && !isFinishing()) {
+                Toast.makeText(this,
+                        "Uploading " + toUpload.size() + " photo(s)…", Toast.LENGTH_SHORT).show();
+            }
+        });
 
         final int total = toUpload.size();
-        final AtomicInteger doneCount = new AtomicInteger(0);
-        final AtomicInteger failCount = new AtomicInteger(0);
+        final AtomicInteger remaining = new AtomicInteger(total);
         final CopyOnWriteArrayList<String> uploadedUrls = new CopyOnWriteArrayList<>();
 
         for (int i = 0; i < toUpload.size(); i++) {
@@ -464,24 +460,25 @@ public class NewReportActivity extends AppCompatActivity {
                             + "/view?project=" + AppwriteService.PROJECT_ID;
 
                     uploadedUrls.add(url);
-                    int done = doneCount.incrementAndGet();
-                    Log.d(TAG, "Photo " + done + "/" + total + " → " + url);
-
-                    if (done + failCount.get() == total) {
-                        uploadDocThenSave(userId, new ArrayList<>(uploadedUrls));
-                    }
+                    Log.d(TAG, "Photo [" + idx + "] → " + url);
 
                 } catch (Exception e) {
                     Log.e(TAG, "Photo upload error [" + idx + "]: " + e.getMessage(), e);
-                    int fails = failCount.incrementAndGet();
-                    runOnUiThread(() -> Toast.makeText(this,
-                            "Photo " + (idx + 1) + " failed: " + e.getMessage(),
-                            Toast.LENGTH_LONG).show());
-                    if (doneCount.get() + fails == total) {
+                    runOnUiThread(() -> {
+                        if (!isDestroyed() && !isFinishing()) {
+                            Toast.makeText(this,
+                                    "Photo " + (idx + 1) + " failed: " + e.getMessage(),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    });
+                } finally {
+                    if (remaining.decrementAndGet() == 0) {
                         if (!uploadedUrls.isEmpty()) {
                             uploadDocThenSave(userId, new ArrayList<>(uploadedUrls));
                         } else {
-                            runOnUiThread(() -> btnSubmit.setEnabled(true));
+                            runOnUiThread(() -> {
+                                if (!isDestroyed() && !isFinishing()) btnSubmit.setEnabled(true);
+                            });
                         }
                     }
                 }
@@ -614,14 +611,14 @@ public class NewReportActivity extends AppCompatActivity {
     }
 
     private byte[] readBytes(Uri uri) throws Exception {
-        InputStream is = getContentResolver().openInputStream(uri);
-        if (is == null) throw new Exception("Cannot open URI");
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int len;
-        while ((len = is.read(buf)) != -1) bos.write(buf, 0, len);
-        is.close();
-        return bos.toByteArray();
+        try (InputStream is = getContentResolver().openInputStream(uri);
+             ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            if (is == null) throw new Exception("Cannot open URI");
+            byte[] buf = new byte[8192];
+            int len;
+            while ((len = is.read(buf)) != -1) bos.write(buf, 0, len);
+            return bos.toByteArray();
+        }
     }
 
     private String getFileName(Uri uri) {

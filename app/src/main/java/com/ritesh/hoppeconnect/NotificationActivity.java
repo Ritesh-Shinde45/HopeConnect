@@ -154,12 +154,14 @@ public class NotificationActivity extends AppCompatActivity {
                 sortByTime(myReports);
 
                 runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
                     if (progress != null) progress.setVisibility(View.GONE);
                     applyTab();
                 });
             } catch (Exception e) {
                 Log.e(TAG, "loadAll error: " + e.getMessage(), e);
                 runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
                     if (progress != null) progress.setVisibility(View.GONE);
                     Toast.makeText(this,
                             "Failed to load: " + e.getMessage(),
@@ -180,21 +182,7 @@ public class NotificationActivity extends AppCompatActivity {
 
     
     private long parseTimestamp(String raw) {
-        if (raw == null || raw.isEmpty()) return 0L;
-        String[] formats = {
-                "yyyy-MM-dd'T'HH:mm:ss.SSSSSS",
-                "yyyy-MM-dd'T'HH:mm:ss",
-                "dd MMM yyyy, hh:mm a",
-                "dd MMM, hh:mm a",
-                "dd MMM yyyy"
-        };
-        for (String fmt : formats) {
-            try {
-                Date d = new SimpleDateFormat(fmt, Locale.getDefault()).parse(raw);
-                if (d != null) return d.getTime();
-            } catch (Exception ignored) {}
-        }
-        return 0L;
+        return DateUtils.parseIsoMillis(raw);
     }
 
    
@@ -535,16 +523,9 @@ public class NotificationActivity extends AppCompatActivity {
 
     private String formatTime(String iso) {
         if (iso == null || iso.length() < 10) return "—";
-        try {
-            SimpleDateFormat in  = new SimpleDateFormat(
-                    "yyyy-MM-dd'T'HH:mm:ss.SSSSSS", Locale.getDefault());
-            SimpleDateFormat out = new SimpleDateFormat(
-                    "dd MMM, hh:mm a", Locale.getDefault());
-            Date d = in.parse(iso);
-            return d != null ? out.format(d) : iso.substring(0, 10);
-        } catch (Exception e) {
-            return iso.substring(0, 10);
-        }
+        long ms = DateUtils.parseIsoMillis(iso);
+        if (ms <= 0) return iso.substring(0, 10);
+        return new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(ms));
     }
 
     private String s(Map<String, Object> m, String key, String def) {

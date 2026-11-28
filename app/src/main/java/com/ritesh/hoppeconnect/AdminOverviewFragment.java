@@ -224,25 +224,32 @@ public class AdminOverviewFragment extends Fragment {
                             "Report: " + name + " [" + status + "]", date, type));
                 }
 
-                final int fuTotal    = totalUsers;
-                final int fuBlocked  = blocked;
-                final int ftTotal    = total;
-                final int ftPending  = pending;
-                final int ftApproved = approved;
-                final int ftFake     = fake;
-                final int ftResolved = resolved;
+                int announcementCount = 0;
+                try {
+                    announcementCount = (int) AppwriteHelper.listAllDocuments(
+                            db, AppwriteService.DB_ID, "announcements").getTotal();
+                } catch (Exception ignored) {}
+
+                final int fuTotal         = totalUsers;
+                final int fuBlocked       = blocked;
+                final int fAnnouncements  = announcementCount;
+                final int ftTotal         = total;
+                final int ftPending       = pending;
+                final int ftApproved      = approved;
+                final int ftFake          = fake;
+                final int ftResolved      = resolved;
                 final List<ActivityLogItem> finalLogs = logs;
 
-                if (getActivity() == null) return;
+                if (!isAdded() || getActivity() == null) return;
                 getActivity().runOnUiThread(() -> {
-                    if (swipeRefresh == null) return;
+                    if (!isAdded() || getView() == null || swipeRefresh == null) return;
                     swipeRefresh.setRefreshing(false);
 
                    
                     setText(tvTotalUsers,        String.valueOf(fuTotal));
                     setText(tvBlockedUsers,       String.valueOf(fuBlocked));
                     setText(tvTotalReports,       String.valueOf(ftTotal));
-                    setText(tvAnnouncementCount,  "0");
+                    setText(tvAnnouncementCount,  String.valueOf(fAnnouncements));
                     setText(tvPendingCount,       String.valueOf(ftPending));
                     setText(tvResolvedCount,      String.valueOf(ftResolved));
 

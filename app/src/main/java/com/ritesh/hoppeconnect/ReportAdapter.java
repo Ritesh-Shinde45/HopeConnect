@@ -87,9 +87,17 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
 
        
         if (model.createdAt > 0) {
-            holder.missingDate.setText("Missing since: "
-                    + new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
-                    .format(new Date(model.createdAt)));
+            String dateStr = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
+                    .format(new Date(model.createdAt));
+            String statusLower = model.status != null
+                    ? model.status.toLowerCase(Locale.ROOT) : "active";
+            if ("active".equals(statusLower)
+                    && DateUtils.isWithinCritical72Hours(model.createdAt, System.currentTimeMillis())) {
+                holder.missingDate.setText(DateUtils.formatCriticalWindowBadge(
+                        model.createdAt, System.currentTimeMillis()));
+            } else {
+                holder.missingDate.setText("Missing since: " + dateStr);
+            }
         } else if (model.missingSince != null && !model.missingSince.isEmpty()) {
             holder.missingDate.setText("Missing since: " + model.missingSince);
         } else {

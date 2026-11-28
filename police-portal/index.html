@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HopeConnect Police Portal — Missing Persons Command</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">HC</div>
+        <div>
+          <h1>HopeConnect</h1>
+          <p>Police &amp; Authority Portal</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-view="cases">Case Queue</button>
+        <button class="nav-btn" data-view="matches">AI &amp; CCTV Match Alerts</button>
+        <button class="nav-btn" data-view="upload">Upload Official Report</button>
+        <button class="nav-btn" data-view="config">Backend Connection</button>
+      </nav>
+
+      <div class="mode-pill" id="modeBadge">Mode: Demo Preview</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2 id="viewTitle">Active &amp; Pending Cases</h2>
+          <p class="subtitle">72-hour critical response triage, verification, and reunion tracking</p>
+        </div>
+        <div class="topbar-actions">
+          <input id="searchInput" type="search" placeholder="Search name, FIR, location..." />
+          <select id="statusFilter">
+            <option value="all">All Statuses</option>
+            <option value="critical72">Critical (&lt; 72h)</option>
+            <option value="pending">Pending Verification</option>
+            <option value="active">Active Missing</option>
+            <option value="found">Found / Reunited</option>
+          </select>
+        </div>
+      </header>
+
+      <section class="kpis">
+        <div class="kpi-card urgent">
+          <span class="kpi-label">Critical (&lt; 72h Window)</span>
+          <strong class="kpi-value" id="kpiCritical">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Pending Station Review</span>
+          <strong class="kpi-value" id="kpiPending">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Active Missing</span>
+          <strong class="kpi-value" id="kpiActive">0</strong>
+        </div>
+        <div class="kpi-card success">
+          <span class="kpi-label">AI / CCTV Match Alerts</span>
+          <strong class="kpi-value" id="kpiMatches">0</strong>
+        </div>
+      </section>
+
+      <section id="view-cases" class="view active">
+        <div id="casesList" class="card-grid"></div>
+      </section>
+
+      <section id="view-matches" class="view">
+        <div id="matchesList" class="card-grid"></div>
+      </section>
+
+      <section id="view-upload" class="view">
+        <form id="uploadForm" class="panel form-grid">
+          <h3>Upload Official Police Missing Report</h3>
+          <label>Full Name <input name="name" required placeholder="e.g. Aarav Kulkarni" /></label>
+          <label>Age <input name="age" type="number" min="0" max="120" required /></label>
+          <label>Gender
+            <select name="gender">
+              <option>Male</option>
+              <option>Female</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label>Missing Since <input name="missingSince" required placeholder="dd/MM/yyyy" /></label>
+          <label>Police Station / FIR Ref <input name="firRef" required placeholder="e.g. Pune Shivajinagar FIR #204/2026" /></label>
+          <label>Emergency Contact <input name="emergencyContact1" required placeholder="112 / Station desk" /></label>
+          <label class="full">Last Seen Description
+            <textarea name="description" rows="3" required placeholder="Clothing, landmarks, GPS coordinates..."></textarea>
+          </label>
+          <div class="full">
+            <button type="submit" class="btn primary">Publish Verified Police Case</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="view-config" class="view">
+        <div class="panel">
+          <h3>Cloud Backend Connection (Appwrite / AWS API)</h3>
+          <p class="subtitle">Connect to your live Appwrite database (or Phase 3 AWS API Gateway endpoint). Credentials stay in browser session storage only.</p>
+          <form id="configForm" class="form-grid">
+            <label>Appwrite Endpoint <input name="endpoint" value="https://cloud.appwrite.io/v1" /></label>
+            <label>Project ID <input name="projectId" placeholder="your_project_id" /></label>
+            <label>Database ID <input name="dbId" placeholder="your_db_id" /></label>
+            <label>Reports Collection ID <input name="collectionId" value="reports" /></label>
+            <div class="full actions-row">
+              <button type="submit" class="btn primary">Connect &amp; Sync Live Cases</button>
+              <button type="button" id="btnDemoMode" class="btn">Use Demo Preview Data</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

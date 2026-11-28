@@ -94,9 +94,16 @@ public class MatchFragment extends Fragment {
    
     private ExecutorService executor    = Executors.newFixedThreadPool(3);
     private final Handler   mainHandler = new Handler(Looper.getMainLooper());
+    private Context appContext;
 
     public MatchFragment() {}
     public static MatchFragment newInstance() { return new MatchFragment(); }
+
+    @Override
+    public void onAttach(@NonNull Context context) {
+        super.onAttach(context);
+        appContext = context.getApplicationContext();
+    }
 
    
    
@@ -148,11 +155,12 @@ public class MatchFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         isMatching = false;
-        executor.shutdown();
-        executor = Executors.newFixedThreadPool(3);
+        mainHandler.removeCallbacksAndMessages(null);
         tvStatus        = null;
         progressBar     = null;
+        btnSelectPhoto  = null;
         btnStartMatch   = null;
+        btnOptions      = null;
         ivSelectedPhoto = null;
         cardPhoto       = null;
         tvProgress      = null;
@@ -161,6 +169,22 @@ public class MatchFragment extends Fragment {
         rvResults       = null;
         layoutEmpty     = null;
         layoutResult    = null;
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (executor != null && !executor.isShutdown()) {
+            executor.shutdownNow();
+        }
+        if (tflite != null) {
+            try { tflite.close(); } catch (Exception ignored) {}
+            tflite = null;
+        }
+        if (faceDetector != null) {
+            try { faceDetector.close(); } catch (Exception ignored) {}
+            faceDetector = null;
+        }
     }
 
    
@@ -309,14 +333,39 @@ public class MatchFragment extends Fragment {
 
         executor.execute(() -> {
             try {
-                AppwriteService.init(requireContext());
-                io.appwrite.services.Databases db = AppwriteService.getDatabases();
-                List<ReportModel> reports = fetchAllReports(db);
-                int total = reports.size();
+                if (appContext == null) return;
+                FaceEmbeddingCache cache = FaceEmbeddingCache.getInstance(appContext);
+
+                List<ReportModel> reports = new ArrayList<>();
+                boolean offlineMode = false;
+                try {
+                    AppwriteService.init(appContext);
+                    io.appwrite.services.Databases db = AppwriteService.getDatabases();
+                    reports = fetchAllReports(db);
+                } catch (Exception fetchEx) {
+                    offlineMode = true;
+                }
+
+                if (reports.isEmpty()) {
+                    // Fallback to offline SQLite embedding cache
+                    String cityF = (searchScope == 0 && locationInput != null)
+                            ? locationInput.trim() : "";
+                    List<FaceEmbeddingCache.CachedEntry> cached =
+                            cache.getCachedEntries(filterAge, filterGender, cityF);
+                    if (!cached.isEmpty()) {
+                        offlineMode = true;
+                        runOfflineScan(cached);
+                        return;
+                    }
+                }
+
+                final boolean isOffline = offlineMode;
+                final int total = reports.size();
 
                 mainHandler.post(() -> {
-                    if (!isAdded()) return;
-                    setText(tvStatus, "Scanning " + total + " reports…");
+                    if (!isAdded() || getView() == null) return;
+                    setText(tvStatus, (isOffline ? "📴 Offline: " : "")
+                            + "Scanning " + total + " reports…");
                 });
 
                 AtomicInteger scanned = new AtomicInteger(0);
@@ -328,12 +377,26 @@ public class MatchFragment extends Fragment {
                     if (!isAdded() || !isMatching) break;
 
                     int idx = scanned.incrementAndGet();
-                    mainHandler.post(() -> setText(tvProgress,
-                            idx + "/" + total + "  •  " + matched.get() + " matched"));
+                    mainHandler.post(() -> {
+                        if (!isAdded() || getView() == null) return;
+                        setText(tvProgress,
+                                idx + "/" + total + "  •  " + matched.get() + " matched");
+                    });
 
-                    if (report.photoUrls == null || report.photoUrls.isEmpty()) continue;
-
-                    float sim = matchFaceFromUrl(report.photoUrls.get(0));
+                    float[] cachedEmb = cache.getEmbedding(report.id);
+                    float sim;
+                    if (cachedEmb != null) {
+                        sim = cosineSimilarity(queryEmbedding, cachedEmb);
+                    } else {
+                        if (report.photoUrls == null || report.photoUrls.isEmpty()) continue;
+                        float[] emb = extractFaceEmbeddingFromUrl(report.photoUrls.get(0));
+                        if (emb != null) {
+                            cache.upsert(report, "", emb);
+                            sim = cosineSimilarity(queryEmbedding, emb);
+                        } else {
+                            sim = 0f;
+                        }
+                    }
 
                     if (sim >= MATCH_THRESHOLD) {
                         matched.incrementAndGet();
@@ -343,7 +406,7 @@ public class MatchFragment extends Fragment {
                         Collections.sort(snap,
                                 (a, b) -> Float.compare(b.similarity, a.similarity));
                         mainHandler.post(() -> {
-                            if (!isAdded()) return;
+                            if (!isAdded() || getView() == null) return;
                             resultList.clear();
                             resultList.addAll(snap);
                             if (resultAdapter != null) resultAdapter.notifyDataSetChanged();
@@ -354,7 +417,7 @@ public class MatchFragment extends Fragment {
                 }
 
                 mainHandler.post(() -> {
-                    if (!isAdded()) return;
+                    if (!isAdded() || getView() == null) return;
                     isMatching = false;
                     setVisible(progressBar, false);
                     setText(tvProgress, "");
@@ -367,17 +430,58 @@ public class MatchFragment extends Fragment {
                                         + "% similarity.\nTry a clearer front-facing photo.");
                     } else {
                         setText(tvStatus,
-                                "✅ Done — " + resultList.size() + " match(es) found");
+                                "✅ Done — " + resultList.size() + " match(es) found ("
+                                        + cache.count() + " cached offline)");
                     }
                 });
 
             } catch (Exception e) {
                 mainHandler.post(() -> {
-                    if (!isAdded()) return;
+                    if (!isAdded() || getView() == null) return;
                     isMatching = false;
                     setVisible(progressBar, false);
                     setText(tvStatus, "Error: " + e.getMessage());
                 });
+            }
+        });
+    }
+
+    private void runOfflineScan(List<FaceEmbeddingCache.CachedEntry> cached) {
+        int total = cached.size();
+        mainHandler.post(() -> {
+            if (!isAdded() || getView() == null) return;
+            setText(tvStatus, "📴 Offline AI scan (" + total + " cached cases)…");
+        });
+
+        List<FaceMatchResult> matches = new ArrayList<>();
+        for (int i = 0; i < total; i++) {
+            if (!isAdded() || !isMatching) break;
+            FaceEmbeddingCache.CachedEntry entry = cached.get(i);
+            float sim = cosineSimilarity(queryEmbedding, entry.embedding);
+            if (sim >= MATCH_THRESHOLD) {
+                matches.add(new FaceMatchResult(entry.report, sim));
+            }
+        }
+        Collections.sort(matches, (a, b) -> Float.compare(b.similarity, a.similarity));
+
+        mainHandler.post(() -> {
+            if (!isAdded() || getView() == null) return;
+            isMatching = false;
+            setVisible(progressBar, false);
+            setText(tvProgress, "");
+            resultList.clear();
+            resultList.addAll(matches);
+            if (resultAdapter != null) resultAdapter.notifyDataSetChanged();
+            if (resultList.isEmpty()) {
+                setVisible(layoutEmpty, true);
+                setText(tvStatus, "📴 Offline scan — no matches found");
+                setText(tvEmptyHint,
+                        "Scanned " + total + " cached case(s) offline above "
+                                + Math.round(MATCH_THRESHOLD * 100) + "% similarity.");
+            } else {
+                setVisible(layoutResult, true);
+                setText(tvResultCount, resultList.size() + " matched");
+                setText(tvStatus, "✅ Offline match — " + resultList.size() + " match(es) found");
             }
         });
     }
@@ -421,6 +525,11 @@ public class MatchFragment extends Fragment {
 
                
                
+                String status = str(data, "status");
+                if (!"active".equalsIgnoreCase(status) && !"found".equalsIgnoreCase(status)) {
+                    continue;
+                }
+
                 if (cityF != null &&
                         !str(data, "city").toLowerCase().contains(cityF)) continue;
 
@@ -496,7 +605,7 @@ public class MatchFragment extends Fragment {
 
     private String buildViewUrl(String fileId) {
         return AppwriteService.ENDPOINT
-                + "/storage/buckets/" + AppwriteService.USERS_BUCKET_ID
+                + "/storage/buckets/" + AppwriteService.REPORT_BUCKET_ID
                 + "/files/" + fileId
                 + "/view?project=" + AppwriteService.PROJECT_ID;
     }
@@ -505,19 +614,19 @@ public class MatchFragment extends Fragment {
    
    
 
-    private float matchFaceFromUrl(String url) {
+    private float[] extractFaceEmbeddingFromUrl(String url) {
+        if (appContext == null) return null;
         try {
-            Bitmap bmp = Glide.with(requireContext())
+            Bitmap bmp = Glide.with(appContext)
                     .asBitmap()
                     .load(url)
                     .submit(600, 600)
                     .get(15, java.util.concurrent.TimeUnit.SECONDS);
-            if (bmp == null) return 0f;
-            float[] emb = extractFaceEmbedding(bmp);
-            return emb == null ? 0f : cosineSimilarity(queryEmbedding, emb);
+            if (bmp == null) return null;
+            return extractFaceEmbedding(bmp);
         } catch (Exception e) {
-            android.util.Log.e("FaceMatch", "matchFaceFromUrl error: " + e.getMessage());
-            return 0f;
+            android.util.Log.e("FaceMatch", "extractFaceEmbeddingFromUrl error: " + e.getMessage());
+            return null;
         }
     }
 
@@ -645,9 +754,26 @@ public class MatchFragment extends Fragment {
     }
 
     private void handleSelectedImage(Uri uri) {
+        if (uri == null || getContext() == null) return;
         try {
-            InputStream is  = requireContext().getContentResolver().openInputStream(uri);
-            Bitmap      bmp = BitmapFactory.decodeStream(is);
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream is = requireContext().getContentResolver().openInputStream(uri)) {
+                if (is != null) BitmapFactory.decodeStream(is, null, bounds);
+            }
+
+            int maxDim = Math.max(bounds.outWidth, bounds.outHeight);
+            int sample = 1;
+            while (maxDim / sample > 1024) {
+                sample *= 2;
+            }
+
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            Bitmap bmp;
+            try (InputStream is = requireContext().getContentResolver().openInputStream(uri)) {
+                bmp = is != null ? BitmapFactory.decodeStream(is, null, opts) : null;
+            }
             if (bmp == null) {
                 Toast.makeText(getContext(), "Failed to load image", Toast.LENGTH_SHORT).show();
                 return;

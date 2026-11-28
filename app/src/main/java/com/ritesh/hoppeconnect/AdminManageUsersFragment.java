@@ -110,7 +110,8 @@ public class AdminManageUsersFragment extends Fragment {
                 for (Document<?> rdoc : reportDocs) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> data = (Map<String, Object>) rdoc.getData();
-                    String uid = data.get("reportedBy") != null ? data.get("reportedBy").toString() : "";
+                    Object uidObj = data.get("userId") != null ? data.get("userId") : data.get("reportedBy");
+                    String uid = uidObj != null ? uidObj.toString() : "";
                     if (!uid.isEmpty()) reportCount.put(uid, reportCount.getOrDefault(uid, 0) + 1);
                 }
 

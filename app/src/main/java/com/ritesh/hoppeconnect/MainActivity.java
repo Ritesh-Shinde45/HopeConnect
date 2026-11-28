@@ -89,16 +89,6 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
 
         AppwriteService.init(this);
-        boolean isDark = getSharedPreferences("settings", MODE_PRIVATE)
-                .getBoolean("dark_mode", false);
-        AppCompatDelegate.setDefaultNightMode(
-                isDark ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO
-        );
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            getWindow().getDecorView()
-                    .setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-        }
 
         storagePermission = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                 ? Manifest.permission.READ_MEDIA_IMAGES
@@ -140,6 +130,7 @@ public class MainActivity extends AppCompatActivity {
     private void proceedToInitUI() {
         checkIfUserIsBlocked();
         setContentView(R.layout.activity_main);
+        ThemeHelper.applyStatusBarAppearance(this, true);
         registerPermissionLauncher();
         initializeViews();
         setupCasesRecyclerView();
@@ -233,6 +224,7 @@ public class MainActivity extends AppCompatActivity {
                         )).getTotal();
 
                 runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
                     if (tvStatActive != null) tvStatActive.setText(String.valueOf(count));
                 });
             } catch (Exception e) {
@@ -254,6 +246,7 @@ public class MainActivity extends AppCompatActivity {
                         )).getTotal();
 
                 runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
                     if (tvStatFound != null) tvStatFound.setText(String.valueOf(count));
                 });
             } catch (Exception e) {
@@ -272,6 +265,7 @@ public class MainActivity extends AppCompatActivity {
                 ).getTotal();
 
                 runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
                     if (tvStatHelps  != null) tvStatHelps.setText(String.valueOf(count));
                     if (tvTotalHelps != null) tvTotalHelps.setText(String.valueOf(count));
                     if (tvAchievementSubtitle != null)
@@ -406,16 +400,10 @@ public class MainActivity extends AppCompatActivity {
                 for (io.appwrite.models.Document<?> doc : docs) {
                     try {
                         String iso = doc.getCreatedAt();
-                        if (iso == null || iso.length() < 10) continue;
+                        long createdMs = DateUtils.parseIsoMillis(iso);
+                        if (createdMs <= 0) continue;
 
-                        java.text.SimpleDateFormat sdf =
-                                new java.text.SimpleDateFormat(
-                                        "yyyy-MM-dd'T'HH:mm:ss.SSSSSS",
-                                        java.util.Locale.getDefault());
-                        java.util.Date created = sdf.parse(iso);
-                        if (created == null) continue;
-
-                        if (now - created.getTime() >= sevenDaysMs) {
+                        if (now - createdMs >= sevenDaysMs) {
                             AppwriteHelper.deleteDocument(
                                     db, AppwriteService.DB_ID,
                                     AppwriteService.COL_REPORTS, doc.getId());
@@ -472,6 +460,7 @@ public class MainActivity extends AppCompatActivity {
                         new CoroutineCallback<DocumentList<Map<String, Object>>>(
                                 (result, error) -> {
                                     runOnUiThread(() -> {
+                                        if (isDestroyed() || isFinishing()) return;
                                         if (homeProgressBar != null)
                                             homeProgressBar.setVisibility(View.GONE);
                                     });
@@ -494,6 +483,7 @@ public class MainActivity extends AppCompatActivity {
                                         fetchFoundAndMerge(fresh);
                                     } else {
                                         runOnUiThread(() -> {
+                                            if (isDestroyed() || isFinishing()) return;
                                             caseList.clear();
                                             caseList.addAll(fresh);
                                             if (caseAdapter != null)
@@ -538,6 +528,7 @@ public class MainActivity extends AppCompatActivity {
                                 merged.sort((a, b) -> Long.compare(b.createdAt, a.createdAt));
 
                                 runOnUiThread(() -> {
+                                    if (isDestroyed() || isFinishing()) return;
                                     caseList.clear();
                                     caseList.addAll(merged);
                                     if (caseAdapter != null) caseAdapter.notifyDataSetChanged();
@@ -547,6 +538,7 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception e) {
             Log.e(TAG, "fetchFoundAndMerge: " + e.getMessage(), e);
             runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) return;
                 caseList.clear();
                 caseList.addAll(activeList);
                 if (caseAdapter != null) caseAdapter.notifyDataSetChanged();
@@ -626,6 +618,7 @@ public class MainActivity extends AppCompatActivity {
                                             found.add(m);
                                     }
                                     runOnUiThread(() -> {
+                                        if (isDestroyed() || isFinishing()) return;
                                         caseList.clear();
                                         caseList.addAll(found);
                                         if (caseAdapter != null) caseAdapter.notifyDataSetChanged();
@@ -677,9 +670,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void selectFilter(MaterialButton selected, List<MaterialButton> all) {
+        int unselectedBg = ContextCompat.getColor(this, R.color.white);
         for (MaterialButton b : all) {
             if (b == null) continue;
-            b.setBackgroundColor(Color.WHITE);
+            b.setBackgroundColor(unselectedBg);
             b.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
             b.setStrokeColor(ColorStateList.valueOf(
                     ContextCompat.getColor(this, R.color.filter_border)));

@@ -15,4 +15,26 @@
           4. Paste it below replacing the placeholder
     -->
     <string name="default_web_client_id">611469646802-p9g03lqmhd8878ltkc7v2lvl3803b1g4.apps.googleusercontent.com</string>
+
+    <!-- Navigation & Core Localization -->
+    <string name="nav_home">Home</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_new_report">New Report</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Profile & Language -->
+    <string name="language_label">Language</string>
+    <string name="select_language_title">Select Language</string>
+    <string name="lang_english">English</string>
+    <string name="lang_hindi">हिंदी (Hindi)</string>
+    <string name="lang_marathi">मराठी (Marathi)</string>
+    <string name="edit_profile">Edit Profile</string>
+    <string name="change_password">Change Password</string>
+    <string name="notifications_title">Notifications</string>
+    <string name="your_submitted_reports">Your Submitted Reports</string>
+    <string name="about_hopeconnect">About HopeConnect</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="help_and_support">Help and Support</string>
+    <string name="logout">Logout</string>
 </resources>

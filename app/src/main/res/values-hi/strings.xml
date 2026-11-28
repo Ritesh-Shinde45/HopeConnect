@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">होप कनेक्ट (HopeConnect)</string>
+
+    <string name="nav_home">होम</string>
+    <string name="nav_explore">खोजें</string>
+    <string name="nav_new_report">नई रिपोर्ट</string>
+    <string name="nav_chat">चैट</string>
+    <string name="nav_profile">प्रोफ़ाइल</string>
+
+    <string name="language_label">भाषा (Language)</string>
+    <string name="select_language_title">भाषा चुनें</string>
+    <string name="lang_english">English</string>
+    <string name="lang_hindi">हिंदी (Hindi)</string>
+    <string name="lang_marathi">मराठी (Marathi)</string>
+    <string name="edit_profile">प्रोफ़ाइल संपादित करें</string>
+    <string name="change_password">पासवर्ड बदलें</string>
+    <string name="notifications_title">सूचनाएं</string>
+    <string name="your_submitted_reports">आपकी सबमिट की गई रिपोर्ट</string>
+    <string name="about_hopeconnect">HopeConnect के बारे में</string>
+    <string name="privacy_policy">गोपनीयता नीति</string>
+    <string name="help_and_support">सहायता और समर्थन</string>
+    <string name="logout">लॉग आउट</string>
+</resources>

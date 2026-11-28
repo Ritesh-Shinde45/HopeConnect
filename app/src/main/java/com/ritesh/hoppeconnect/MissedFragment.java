@@ -183,9 +183,10 @@ public class MissedFragment extends Fragment implements SearchableFragment {
                     queries,
                     new CoroutineCallback<DocumentList<Map<String, Object>>>(
                             (result, error) -> {
-                                if (getActivity() == null) return;
+                                 if (!isAdded() || getActivity() == null) return;
 
                                 getActivity().runOnUiThread(() -> {
+                                    if (!isAdded() || getView() == null) return;
                                     if (progressBar != null)
                                         progressBar.setVisibility(View.GONE);
                                 });
@@ -193,8 +194,9 @@ public class MissedFragment extends Fragment implements SearchableFragment {
                                 if (error != null) {
                                     Log.e(TAG, "filter error: "
                                             + error.getMessage());
-                                    if (getActivity() != null)
+                                    if (isAdded() && getActivity() != null)
                                         getActivity().runOnUiThread(() -> {
+                                            if (!isAdded() || getView() == null) return;
                                             if (tvEmpty != null) {
                                                 tvEmpty.setText(
                                                         "Error loading reports");
@@ -208,12 +210,16 @@ public class MissedFragment extends Fragment implements SearchableFragment {
                                     return;
                                 }
 
-                                allReports.clear();
-                                addDocsToList(result, allReports);
+                                final List<ReportModel> parsed = new ArrayList<>();
+                                addDocsToList(result, parsed);
 
-                                if (getActivity() != null)
-                                    getActivity().runOnUiThread(
-                                            MissedFragment.this::applySearch);
+                                if (isAdded() && getActivity() != null)
+                                    getActivity().runOnUiThread(() -> {
+                                        if (!isAdded() || getView() == null) return;
+                                        allReports.clear();
+                                        allReports.addAll(parsed);
+                                        applySearch();
+                                    });
                             })
             );
 
@@ -244,7 +250,7 @@ public class MissedFragment extends Fragment implements SearchableFragment {
                     activeQ,
                     new CoroutineCallback<DocumentList<Map<String, Object>>>(
                             (activeResult, activeError) -> {
-                                if (getActivity() == null) return;
+                                if (!isAdded() || getActivity() == null) return;
 
                                 if (activeError != null) {
                                     Log.e(TAG, "active error: "
@@ -253,8 +259,9 @@ public class MissedFragment extends Fragment implements SearchableFragment {
                                     return;
                                 }
 
-                                addDocsToList(activeResult, allReports);
-                                loadFoundReports();
+                                List<ReportModel> activeParsed = new ArrayList<>();
+                                addDocsToList(activeResult, activeParsed);
+                                loadFoundReports(activeParsed);
                             })
             );
 
@@ -269,7 +276,7 @@ public class MissedFragment extends Fragment implements SearchableFragment {
     }
 
    
-    private void loadFoundReports() {
+    private void loadFoundReports(List<ReportModel> activeParsed) {
         try {
             List<String> foundQ = new ArrayList<>();
             foundQ.add(Query.Companion.equal("status", "found"));
@@ -282,18 +289,21 @@ public class MissedFragment extends Fragment implements SearchableFragment {
                     foundQ,
                     new CoroutineCallback<DocumentList<Map<String, Object>>>(
                             (foundResult, foundError) -> {
-                                if (getActivity() == null) return;
+                                if (!isAdded() || getActivity() == null) return;
 
+                                final List<ReportModel> combined = new ArrayList<>(activeParsed);
                                 if (foundError == null && foundResult != null) {
-                                    addDocsToList(foundResult, allReports);
+                                    addDocsToList(foundResult, combined);
                                 }
 
-                               
-                                allReports.sort((a, b) ->
+                                combined.sort((a, b) ->
                                         Long.compare(b.createdAt, a.createdAt));
 
-                                if (getActivity() != null)
+                                if (isAdded() && getActivity() != null)
                                     getActivity().runOnUiThread(() -> {
+                                        if (!isAdded() || getView() == null) return;
+                                        allReports.clear();
+                                        allReports.addAll(combined);
                                         if (progressBar != null)
                                             progressBar.setVisibility(View.GONE);
                                         applySearch();
@@ -302,8 +312,11 @@ public class MissedFragment extends Fragment implements SearchableFragment {
             );
         } catch (Exception e) {
             Log.w(TAG, "loadFoundReports: " + e.getMessage());
-            if (getActivity() != null)
+            if (isAdded() && getActivity() != null)
                 getActivity().runOnUiThread(() -> {
+                    if (!isAdded() || getView() == null) return;
+                    allReports.clear();
+                    allReports.addAll(activeParsed);
                     if (progressBar != null)
                         progressBar.setVisibility(View.GONE);
                     applySearch();
@@ -469,26 +482,9 @@ public class MissedFragment extends Fragment implements SearchableFragment {
         }
 
        
-        if (rm.createdAt == 0 && createdAtIso != null
-                && createdAtIso.length() >= 10) {
-            try {
-                java.text.SimpleDateFormat sdf =
-                        new java.text.SimpleDateFormat(
-                                "yyyy-MM-dd'T'HH:mm:ss.SSSSSS",
-                                java.util.Locale.getDefault());
-                java.util.Date d = sdf.parse(createdAtIso);
-                if (d != null) rm.createdAt = d.getTime();
-            } catch (Exception e1) {
-                try {
-                    java.text.SimpleDateFormat sdf2 =
-                            new java.text.SimpleDateFormat(
-                                    "yyyy-MM-dd",
-                                    java.util.Locale.getDefault());
-                    java.util.Date d = sdf2.parse(
-                            createdAtIso.substring(0, 10));
-                    if (d != null) rm.createdAt = d.getTime();
-                } catch (Exception ignored) {}
-            }
+                                if (rm.createdAt == 0 && createdAtIso != null
+                && !createdAtIso.isEmpty()) {
+            rm.createdAt = DateUtils.parseIsoMillis(createdAtIso);
         }
 
        

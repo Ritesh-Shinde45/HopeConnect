@@ -145,12 +145,7 @@ public class ChatRoomActivity extends AppCompatActivity {
         setupRecycler();
         setupInput();
         setupAttachmentPanel();
-
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            getWindow().getInsetsController().setSystemBarsAppearance(
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
-        }
+        ThemeHelper.applyStatusBarAppearance(this, true);
     }
 
     @Override protected void onResume() { super.onResume(); pollHandler.post(pollRunnable); }
@@ -174,6 +169,7 @@ public class ChatRoomActivity extends AppCompatActivity {
 
                 final String fn = name, fu = username, fp = photoId;
                 runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
                     binding.tvOtherName.setText(fn);
                     binding.tvOtherUsername.setText(fu.isEmpty() ? "tap to view info" : "@" + fu);
                     if (!fp.isEmpty()) {

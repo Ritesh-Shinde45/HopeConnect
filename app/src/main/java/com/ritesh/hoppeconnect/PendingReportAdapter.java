@@ -50,12 +50,17 @@ public class PendingReportAdapter extends RecyclerView.Adapter<PendingReportAdap
         h.tvReporter.setText("By: " + r.reporterName);
 
         if (!r.photoFileId.isEmpty()) {
-            String url = AppwriteService.ENDPOINT + "/storage/buckets/"
-                    + AppwriteService.USERS_BUCKET_ID + "/files/"
+            String url = r.photoFileId.startsWith("http")
+                    ? r.photoFileId
+                    : AppwriteService.ENDPOINT + "/storage/buckets/"
+                    + AppwriteService.REPORT_BUCKET_ID + "/files/"
                     + r.photoFileId + "/view?project=" + AppwriteService.PROJECT_ID;
             Glide.with(ctx).load(url)
                     .placeholder(R.drawable.profile_placeholder)
+                    .error(R.drawable.profile_placeholder)
                     .into(h.ivPhoto);
+        } else {
+            h.ivPhoto.setImageResource(R.drawable.profile_placeholder);
         }
 
         h.btnApprove.setOnClickListener(v -> listener.onApprove(r, h.getAdapterPosition()));
