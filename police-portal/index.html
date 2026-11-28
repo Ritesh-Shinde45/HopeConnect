@@ -100,8 +100,15 @@
       <section id="view-config" class="view">
         <div class="panel">
           <h3>Cloud Backend Connection (Appwrite / AWS API)</h3>
-          <p class="subtitle">Connect to your live Appwrite database (or Phase 3 AWS API Gateway endpoint). Credentials stay in browser session storage only.</p>
+          <p class="subtitle">Connect to your live Appwrite database or Phase 3 AWS API Gateway endpoint. Credentials stay in browser session storage only.</p>
           <form id="configForm" class="form-grid">
+            <label>Backend Provider
+              <select name="provider" id="providerSelect">
+                <option value="appwrite">Appwrite Cloud</option>
+                <option value="aws">AWS API Gateway (Phase 3)</option>
+              </select>
+            </label>
+            <label>AWS API Gateway URL <input name="awsEndpoint" placeholder="https://xxxx.execute-api.ap-south-1.amazonaws.com" /></label>
             <label>Appwrite Endpoint <input name="endpoint" value="https://cloud.appwrite.io/v1" /></label>
             <label>Project ID <input name="projectId" placeholder="your_project_id" /></label>
             <label>Database ID <input name="dbId" placeholder="your_db_id" /></label>

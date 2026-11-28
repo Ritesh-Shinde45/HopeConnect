@@ -81,4 +81,20 @@ public class HopeConnectUnitTest {
         PoliceUtils.sortByTriagePriority(list, now);
         assertEquals("2", list.get(0).id);
     }
+
+    @Test
+    public void cloudConfig_normalizesEndpointsAndParsesAwsCasesJson() throws Exception {
+        assertEquals("https://api.example.com", CloudConfig.normalizeEndpoint(" https://api.example.com/// "));
+        assertEquals("", CloudConfig.normalizeEndpoint(null));
+
+        String json = "{\"cases\":[{\"reportId\":\"aws-1\",\"name\":\"Riya\",\"age\":14,"
+                + "\"gender\":\"Female\",\"status\":\"active\",\"createdAt\":1780000000000,"
+                + "\"photoUrls\":[\"https://s3.example.com/1.jpg\"]}]}";
+        java.util.List<ReportModel> parsed = AwsCaseRepository.parseCasesJson(json);
+        assertEquals(1, parsed.size());
+        assertEquals("aws-1", parsed.get(0).id);
+        assertEquals("Riya", parsed.get(0).name);
+        assertEquals(14, parsed.get(0).age);
+        assertEquals(1, parsed.get(0).photoUrls.size());
+    }
 }

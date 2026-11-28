@@ -56,7 +56,7 @@ public class PoliceDashboardActivity extends AppCompatActivity {
         setContentView(R.layout.activity_police_dashboard);
         ThemeHelper.applyStatusBarAppearance(this, false);
         AppwriteService.init(this);
-        caseRepo = new AppwriteCaseRepository();
+        caseRepo = CaseRepositoryFactory.create(this);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         stationName = prefs.getString(KEY_STATION, "Station Desk");

@@ -13,7 +13,7 @@
 | **Phase 0** | Immediate | Bug Fixes, Crash Resolution & Dark Mode Stabilization | ✅ **Completed** |
 | **Phase 1** | Month 1 (Working Prototype+) | Offline On-Device AI Face Cache, 72-Hour Critical Window, Privacy Masking | 🚧 **In Progress (Core Built)** |
 | **Phase 2** | Months 1–6 | Police Portal (Web Dashboard) & Police/Authority Case Actions + Backend Abstraction | ✅ **Core Built (In-App + Web Portal)** |
-| **Phase 3** | Months 3–6 | AWS Cloud Migration (DynamoDB, S3, Cognito, Lambda, Rekognition, API Gateway, SNS) | 📋 **Planned (Adapter Interface Ready)** |
+| **Phase 3** | Months 3–6 | AWS Cloud Migration (DynamoDB, S3, Cognito, Lambda, Rekognition, API Gateway, SNS) | ✅ **Core Built (SAM + Lambdas + Client)** |
 | **Phase 4** | Months 6–12 | Authorised Public CCTV Scanning Pilot & Multilingual Support (Marathi, Hindi) | 🚧 **In Progress (Hindi & Marathi Localization Built)** |
 
 ---
@@ -66,13 +66,16 @@ Planned PPT goals: *"NEW: Police portal to manage cases, act on matches and uplo
 ## Phase 3 — AWS Cloud Migration & Cloud AI Pipeline
 Planned PPT timeline: *3 months (DynamoDB, S3, Cognito) & 6 months (Lambda, Rekognition, API Gateway, EC2/ECS)*.
 
-1. **Data & Auth Migration**:
-   - DynamoDB tables (`Users`, `Reports`, `Sightings`, `Matches`, `Chats`, `AuditLogs`) with GSI on `status` and `createdAt`.
-   - S3 encrypted media buckets with presigned upload/view URLs.
-   - Amazon Cognito user pools + Police/Admin RBAC groups.
-2. **Cloud Face Matching & APIs**:
-   - API Gateway + AWS Lambda endpoints implementing the `CaseRepository` contract.
-   - Amazon Rekognition Face Collections (`IndexFaces`, `SearchFacesByImage`) for high-accuracy cloud verification complementing on-device MobileFaceNet.
+1. **AWS Serverless Infrastructure (`backend/aws/template.yaml`)** — ✅ Built
+   - Cognito `UserPool` + `PoliceOfficers` group.
+   - Pay-per-request DynamoDB tables (`Reports`, `Sightings`, `CctvAlerts`) with `StatusCreatedAtIndex` GSI.
+   - Private AES-256 S3 `MediaBucket` + Amazon SNS `AlertsTopic`.
+2. **Cloud Face Matching & APIs (`backend/aws/lambdas/`)** — ✅ Built
+   - `reports_handler.py`: `GET /cases`, `POST /cases`, `PATCH /cases/{id}/status` + SNS alerts on active cases.
+   - `media_handler.py`: `POST /media/presign` for direct S3 uploads/downloads.
+   - `face_match_handler.py`: `POST /ai/index` & `POST /ai/match` powered by Amazon Rekognition + DynamoDB alert logging + SNS notifications.
+3. **Android & Web AWS Integration** — ✅ Built
+   - Added [CloudConfig](app/src/main/java/com/ritesh/hoppeconnect/CloudConfig.java), [AwsCaseRepository](app/src/main/java/com/ritesh/hoppeconnect/AwsCaseRepository.java), and [CaseRepositoryFactory](app/src/main/java/com/ritesh/hoppeconnect/CaseRepositoryFactory.java), plus AWS API Gateway sync mode in `police-portal/`.
 
 ---
 

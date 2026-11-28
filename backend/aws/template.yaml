@@ -1,0 +1,248 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  HopeConnect Phase 3 — Pay-per-use AWS Backend (DynamoDB, S3, Cognito,
+  API Gateway, Lambda, Amazon Rekognition, and Amazon SNS Alerts).
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, staging, prod]
+  RekognitionCollectionId:
+    Type: String
+    Default: hopeconnect-missing-faces
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 20
+    MemorySize: 256
+    Environment:
+      Variables:
+        REPORTS_TABLE: !Ref ReportsTable
+        SIGHTINGS_TABLE: !Ref SightingsTable
+        ALERTS_TABLE: !Ref CctvAlertsTable
+        MEDIA_BUCKET: !Ref MediaBucket
+        ALERTS_TOPIC_ARN: !Ref AlertsTopic
+        REKOGNITION_COLLECTION_ID: !Ref RekognitionCollectionId
+
+Resources:
+  # ── 1. Authentication (Cognito) ─────────────────────────────────────────────
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub hopeconnect-users-${EnvironmentName}
+      AutoVerifiedAttributes: [email]
+      UsernameAttributes: [email]
+      Schema:
+        - Name: name
+          AttributeDataType: String
+          Mutable: true
+          Required: true
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub hopeconnect-client-${EnvironmentName}
+      UserPoolId: !Ref UserPool
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+        - ALLOW_USER_SRP_AUTH
+
+  PoliceGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: PoliceOfficers
+      UserPoolId: !Ref UserPool
+      Description: Verified police station officers with triage & FIR authority
+
+  # ── 2. Database (DynamoDB Pay-Per-Request) ──────────────────────────────────
+  ReportsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub HopeConnectReports-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: reportId
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: reportId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: StatusCreatedAtIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  SightingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub HopeConnectSightings-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: sightingId
+          AttributeType: S
+        - AttributeName: reportId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: sightingId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: ReportIdIndex
+          KeySchema:
+            - AttributeName: reportId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  CctvAlertsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub HopeConnectCctvAlerts-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: alertId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: alertId
+          KeyType: HASH
+
+  # ── 3. Media Storage (S3) ───────────────────────────────────────────────────
+  MediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders: ['*']
+            AllowedMethods: [GET, PUT]
+            AllowedOrigins: ['*']
+            MaxAge: 3000
+
+  # ── 4. Real-Time Alerts (SNS) ───────────────────────────────────────────────
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub hopeconnect-alerts-${EnvironmentName}
+
+  # ── 5. REST API (API Gateway HTTP API) & Lambdas ────────────────────────────
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowMethods: [GET, POST, PATCH, OPTIONS]
+        AllowHeaders: [Content-Type, Authorization, X-Api-Key]
+
+  ReportsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: lambdas/
+      Handler: reports_handler.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ReportsTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AlertsTopic.TopicName
+      Events:
+        ListCases:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /cases
+            Method: GET
+        CreateCase:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /cases
+            Method: POST
+        UpdateCaseStatus:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /cases/{id}/status
+            Method: PATCH
+
+  MediaPresignFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: lambdas/
+      Handler: media_handler.lambda_handler
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref MediaBucket
+      Events:
+        PresignUpload:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /media/presign
+            Method: POST
+
+  FaceMatchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: lambdas/
+      Handler: face_match_handler.lambda_handler
+      Timeout: 30
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref MediaBucket
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ReportsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CctvAlertsTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AlertsTopic.TopicName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - rekognition:CreateCollection
+                - rekognition:IndexFaces
+                - rekognition:SearchFacesByImage
+              Resource: '*'
+      Events:
+        IndexFace:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /ai/index
+            Method: POST
+        MatchFace:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /ai/match
+            Method: POST
+
+Outputs:
+  ApiEndpoint:
+    Description: Base URL for HopeConnect AWS HTTP API
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
+  MediaBucketName:
+    Value: !Ref MediaBucket
+  AlertsTopicArn:
+    Value: !Ref AlertsTopic
