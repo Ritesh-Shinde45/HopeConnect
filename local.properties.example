@@ -7,3 +7,12 @@ APPWRITE_USERS_BUCKET_ID=your_users_bucket_id_here
 APPWRITE_REPORT_BUCKET_ID=your_report_bucket_id_here
 APPWRITE_CHAT_BUCKET_ID=your_chat_bucket_id_here
 ADMIN_EMAIL=your_admin_email_here
+
+# Backend provider ("aws" or "appwrite") and AWS SAM deployment outputs
+BACKEND_PROVIDER=aws
+AWS_API_ENDPOINT=https://your-api-id.execute-api.ap-south-1.amazonaws.com
+AWS_REGION=ap-south-1
+AWS_USER_POOL_ID=ap-south-1_xxxxxxxxx
+AWS_USER_POOL_CLIENT_ID=your_cognito_client_id
+AWS_MEDIA_BUCKET=your_s3_media_bucket
+AWS_SNS_TOPIC_ARN=arn:aws:sns:ap-south-1:123456789012:hopeconnect-alerts-dev

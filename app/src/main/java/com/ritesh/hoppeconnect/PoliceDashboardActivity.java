@@ -87,7 +87,6 @@ public class PoliceDashboardActivity extends AppCompatActivity {
 
         findViewById(R.id.ivPoliceBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnPoliceUpload).setOnClickListener(v -> openOfficialUploadDialog());
-        findViewById(R.id.btnPoliceCloud).setOnClickListener(v -> openCloudConfigDialog());
         findViewById(R.id.cardKpiSightings).setOnClickListener(v -> openSightingsAndCctvDialog());
 
         RecyclerView rv = findViewById(R.id.rvPoliceCases);
@@ -338,43 +337,6 @@ public class PoliceDashboardActivity extends AppCompatActivity {
                     i.putExtra(NewReportActivity.EXTRA_POLICE_STATION, stationName);
                     i.putExtra(NewReportActivity.EXTRA_FIR_NUMBER, etFir.getText().toString().trim());
                     startActivity(i);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private void openCloudConfigDialog() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(48, 24, 48, 12);
-
-        EditText etEndpoint = new EditText(this);
-        etEndpoint.setHint("AWS API Gateway URL (leave blank for Appwrite)");
-        etEndpoint.setText(CloudConfig.getAwsEndpoint(this));
-        box.addView(etEndpoint);
-
-        new AlertDialog.Builder(this)
-                .setTitle("Cloud Backend Configuration")
-                .setMessage("Current backend: " + (CloudConfig.isAwsEnabled(this) ? "AWS API Gateway" : "Appwrite Cloud"))
-                .setView(box)
-                .setPositiveButton("Use AWS API", (d, w) -> {
-                    String url = etEndpoint.getText().toString().trim();
-                    if (url.isEmpty()) {
-                        Toast.makeText(this, "Enter an AWS API Gateway URL", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    CloudConfig.configureAws(this, url, true);
-                    caseRepo = CaseRepositoryFactory.create(this);
-                    String base = badgeId.isEmpty() ? stationName : stationName + " • Badge " + badgeId;
-                    tvStationBadge.setText(base + " • AWS");
-                    loadData();
-                })
-                .setNeutralButton("Use Appwrite", (d, w) -> {
-                    CloudConfig.configureAws(this, etEndpoint.getText().toString().trim(), false);
-                    caseRepo = CaseRepositoryFactory.create(this);
-                    String base = badgeId.isEmpty() ? stationName : stationName + " • Badge " + badgeId;
-                    tvStationBadge.setText(base + " • Appwrite");
-                    loadData();
                 })
                 .setNegativeButton("Cancel", null)
                 .show();

@@ -75,8 +75,7 @@ const statusFilter = document.getElementById("statusFilter");
 const titles = {
   cases: "Active & Pending Cases",
   matches: "AI & CCTV Match Alerts",
-  upload: "Upload Official Police Report",
-  config: "Backend Connection"
+  upload: "Upload Official Police Report"
 };
 
 navButtons.forEach((btn) => {
@@ -264,29 +263,23 @@ document.getElementById("uploadForm").addEventListener("submit", async (e) => {
   render();
 });
 
-document.getElementById("configForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const fd = new FormData(e.target);
-  const provider = fd.get("provider") || "appwrite";
-  const cfg = {
-    provider,
-    awsEndpoint: (fd.get("awsEndpoint") || "").trim().replace(/\/$/, ""),
-    endpoint: fd.get("endpoint").trim().replace(/\/$/, ""),
-    projectId: fd.get("projectId").trim(),
-    dbId: fd.get("dbId").trim(),
-    collectionId: fd.get("collectionId").trim() || "reports"
-  };
+async function initBackendFromConfigFile() {
+  const raw = window.HOPECONNECT_CONFIG;
+  if (!raw) return;
 
-  if (provider === "aws") {
-    if (!cfg.awsEndpoint) {
-      alert("AWS API Gateway URL is required.");
-      return;
-    }
+  const provider = (raw.provider || "appwrite").toLowerCase();
+  const awsEndpoint = (raw.awsEndpoint || "").trim().replace(/\/$/, "");
+  const endpoint = (raw.endpoint || "https://cloud.appwrite.io/v1").trim().replace(/\/$/, "");
+  const projectId = (raw.projectId || "").trim();
+  const dbId = (raw.dbId || "").trim();
+  const collectionId = (raw.collectionId || "reports").trim();
+
+  if (provider === "aws" && awsEndpoint && !awsEndpoint.includes("your-api-id")) {
     try {
-      const res = await fetch(`${cfg.awsEndpoint}/cases?status=all&limit=100`);
+      const res = await fetch(`${awsEndpoint}/cases?status=all&limit=100`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = await res.json();
-      state.liveConfig = cfg;
+      state.liveConfig = { provider: "aws", awsEndpoint };
       state.cases = (payload.cases || []).map((doc) => ({
         id: doc.reportId || doc.id,
         name: doc.name || "Unknown",
@@ -301,51 +294,42 @@ document.getElementById("configForm").addEventListener("submit", async (e) => {
         createdAtMs: doc.createdAt || Date.now()
       }));
       document.getElementById("modeBadge").textContent = "Mode: Live AWS Sync";
-      document.querySelector('[data-view="cases"]').click();
       render();
     } catch (err) {
-      alert(`Could not connect to AWS API: ${err.message}`);
+      document.getElementById("modeBadge").textContent = "Mode: Demo Preview (AWS offline)";
+      console.warn("AWS init failed:", err);
     }
     return;
   }
 
-  if (!cfg.projectId || !cfg.dbId) {
-    alert("Project ID and Database ID are required for Appwrite live sync.");
-    return;
+  if (provider === "appwrite" && projectId && dbId && !projectId.includes("your_project_id")) {
+    try {
+      const res = await fetch(`${endpoint}/databases/${dbId}/collections/${collectionId}/documents`, {
+        headers: { "X-Appwrite-Project": projectId }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const payload = await res.json();
+      state.liveConfig = { provider: "appwrite", endpoint, projectId, dbId, collectionId };
+      state.cases = (payload.documents || []).map((doc) => ({
+        id: doc.$id,
+        name: doc.name || "Unknown",
+        age: doc.age || 0,
+        gender: doc.gender || "N/A",
+        status: doc.status || "pending",
+        missingSince: doc.missingSince || "",
+        location: doc.location || "",
+        firRef: doc.reporterName || "Citizen / Station Report",
+        emergencyContact1: doc.emergencyContact1 || doc.contact || "Masked",
+        description: doc.description || "",
+        createdAtMs: doc.$createdAt ? Date.parse(doc.$createdAt) : Date.now()
+      }));
+      document.getElementById("modeBadge").textContent = "Mode: Live Appwrite Sync";
+      render();
+    } catch (err) {
+      console.warn("Appwrite init failed:", err);
+    }
   }
-  try {
-    const res = await fetch(`${cfg.endpoint}/databases/${cfg.dbId}/collections/${cfg.collectionId}/documents`, {
-      headers: { "X-Appwrite-Project": cfg.projectId }
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const payload = await res.json();
-    state.liveConfig = cfg;
-    state.cases = (payload.documents || []).map((doc) => ({
-      id: doc.$id,
-      name: doc.name || "Unknown",
-      age: doc.age || 0,
-      gender: doc.gender || "N/A",
-      status: doc.status || "pending",
-      missingSince: doc.missingSince || "",
-      location: doc.location || "",
-      firRef: doc.reporterName || "Citizen / Station Report",
-      emergencyContact1: doc.emergencyContact1 || doc.contact || "Masked",
-      description: doc.description || "",
-      createdAtMs: doc.$createdAt ? Date.parse(doc.$createdAt) : Date.now()
-    }));
-    document.getElementById("modeBadge").textContent = "Mode: Live Appwrite Sync";
-    document.querySelector('[data-view="cases"]').click();
-    render();
-  } catch (err) {
-    alert(`Could not connect: ${err.message}`);
-  }
-});
-
-document.getElementById("btnDemoMode").addEventListener("click", () => {
-  state.liveConfig = null;
-  document.getElementById("modeBadge").textContent = "Mode: Demo Preview";
-  render();
-});
+}
 
 document.getElementById("btnExportCsv").addEventListener("click", () => {
   const header = "ID,Name,Age,Gender,Status,Critical72h,FIR/Station,Location,MissingSince\n";
@@ -376,3 +360,4 @@ function escapeHtml(str) {
 }
 
 render();
+initBackendFromConfigFile();

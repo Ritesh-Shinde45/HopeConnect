@@ -21,7 +21,6 @@
         <button class="nav-btn active" data-view="cases">Case Queue</button>
         <button class="nav-btn" data-view="matches">AI &amp; CCTV Match Alerts</button>
         <button class="nav-btn" data-view="upload">Upload Official Report</button>
-        <button class="nav-btn" data-view="config">Backend Connection</button>
       </nav>
 
       <div class="mode-pill" id="modeBadge">Mode: Demo Preview</div>
@@ -96,32 +95,10 @@
           </div>
         </form>
       </section>
-
-      <section id="view-config" class="view">
-        <div class="panel">
-          <h3>Cloud Backend Connection (Appwrite / AWS API)</h3>
-          <p class="subtitle">Connect to your live Appwrite database or Phase 3 AWS API Gateway endpoint. Credentials stay in browser session storage only.</p>
-          <form id="configForm" class="form-grid">
-            <label>Backend Provider
-              <select name="provider" id="providerSelect">
-                <option value="appwrite">Appwrite Cloud</option>
-                <option value="aws">AWS API Gateway (Phase 3)</option>
-              </select>
-            </label>
-            <label>AWS API Gateway URL <input name="awsEndpoint" placeholder="https://xxxx.execute-api.ap-south-1.amazonaws.com" /></label>
-            <label>Appwrite Endpoint <input name="endpoint" value="https://cloud.appwrite.io/v1" /></label>
-            <label>Project ID <input name="projectId" placeholder="your_project_id" /></label>
-            <label>Database ID <input name="dbId" placeholder="your_db_id" /></label>
-            <label>Reports Collection ID <input name="collectionId" value="reports" /></label>
-            <div class="full actions-row">
-              <button type="submit" class="btn primary">Connect &amp; Sync Live Cases</button>
-              <button type="button" id="btnDemoMode" class="btn">Use Demo Preview Data</button>
-            </div>
-          </form>
-        </div>
-      </section>
     </main>
   </div>
+  <script src="config.example.js"></script>
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

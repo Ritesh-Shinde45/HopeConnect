@@ -33,12 +33,20 @@ android {
         val localFile = rootProject.file("local.properties")
         if (localFile.exists()) localProps.load(localFile.inputStream())
 
-        buildConfigField("String", "APPWRITE_PROJECT_ID",       "\"${localProps["APPWRITE_PROJECT_ID"]}\"")
-        buildConfigField("String", "APPWRITE_DB_ID",            "\"${localProps["APPWRITE_DB_ID"]}\"")
-        buildConfigField("String", "APPWRITE_USERS_BUCKET_ID",  "\"${localProps["APPWRITE_USERS_BUCKET_ID"]}\"")
-        buildConfigField("String", "APPWRITE_REPORT_BUCKET_ID", "\"${localProps["APPWRITE_REPORT_BUCKET_ID"]}\"")
-        buildConfigField("String", "APPWRITE_CHAT_BUCKET_ID",   "\"${localProps["APPWRITE_CHAT_BUCKET_ID"]}\"")
-        buildConfigField("String", "ADMIN_EMAIL",               "\"${localProps["ADMIN_EMAIL"]}\"")
+        buildConfigField("String", "APPWRITE_PROJECT_ID",       "\"${localProps["APPWRITE_PROJECT_ID"] ?: ""}\"")
+        buildConfigField("String", "APPWRITE_DB_ID",            "\"${localProps["APPWRITE_DB_ID"] ?: ""}\"")
+        buildConfigField("String", "APPWRITE_USERS_BUCKET_ID",  "\"${localProps["APPWRITE_USERS_BUCKET_ID"] ?: ""}\"")
+        buildConfigField("String", "APPWRITE_REPORT_BUCKET_ID", "\"${localProps["APPWRITE_REPORT_BUCKET_ID"] ?: ""}\"")
+        buildConfigField("String", "APPWRITE_CHAT_BUCKET_ID",   "\"${localProps["APPWRITE_CHAT_BUCKET_ID"] ?: ""}\"")
+        buildConfigField("String", "ADMIN_EMAIL",               "\"${localProps["ADMIN_EMAIL"] ?: ""}\"")
+
+        buildConfigField("String", "BACKEND_PROVIDER",          "\"${localProps["BACKEND_PROVIDER"] ?: "appwrite"}\"")
+        buildConfigField("String", "AWS_API_ENDPOINT",          "\"${localProps["AWS_API_ENDPOINT"] ?: ""}\"")
+        buildConfigField("String", "AWS_REGION",                "\"${localProps["AWS_REGION"] ?: "ap-south-1"}\"")
+        buildConfigField("String", "AWS_USER_POOL_ID",          "\"${localProps["AWS_USER_POOL_ID"] ?: ""}\"")
+        buildConfigField("String", "AWS_USER_POOL_CLIENT_ID",   "\"${localProps["AWS_USER_POOL_CLIENT_ID"] ?: ""}\"")
+        buildConfigField("String", "AWS_MEDIA_BUCKET",          "\"${localProps["AWS_MEDIA_BUCKET"] ?: ""}\"")
+        buildConfigField("String", "AWS_SNS_TOPIC_ARN",         "\"${localProps["AWS_SNS_TOPIC_ARN"] ?: ""}\"")
     }
 
     buildTypes {
