@@ -97,4 +97,12 @@ public class HopeConnectUnitTest {
         assertEquals(14, parsed.get(0).age);
         assertEquals(1, parsed.get(0).photoUrls.size());
     }
+
+    @Test
+    public void privacyUtils_masksPhoneNumbersSafely() {
+        assertEquals("", PrivacyUtils.maskPhoneNumber(null));
+        assertEquals("Not provided", PrivacyUtils.maskPhoneNumber("Not provided"));
+        assertEquals("1234", PrivacyUtils.maskPhoneNumber("1234"));
+        assertEquals("+•• ••••••2345", PrivacyUtils.maskPhoneNumber("+91 9823012345"));
+    }
 }

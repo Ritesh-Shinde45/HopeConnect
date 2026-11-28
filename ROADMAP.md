@@ -11,10 +11,10 @@
 | Phase | Target Horizon | Focus | Status |
 |---|---|---|---|
 | **Phase 0** | Immediate | Bug Fixes, Crash Resolution & Dark Mode Stabilization | ✅ **Completed** |
-| **Phase 1** | Month 1 (Working Prototype+) | Offline On-Device AI Face Cache, 72-Hour Critical Window, Privacy Masking | 🚧 **In Progress (Core Built)** |
+| **Phase 1** | Month 1 (Working Prototype+) | Offline On-Device AI Face Cache, 72-Hour Critical Window, Privacy Masking | ✅ **Completed** |
 | **Phase 2** | Months 1–6 | Police Portal (Web Dashboard) & Police/Authority Case Actions + Backend Abstraction | ✅ **Core Built (In-App + Web Portal)** |
 | **Phase 3** | Months 3–6 | AWS Cloud Migration (DynamoDB, S3, Cognito, Lambda, Rekognition, API Gateway, SNS) | ✅ **Core Built (SAM + Lambdas + Client)** |
-| **Phase 4** | Months 6–12 | Authorised Public CCTV Scanning Pilot & Multilingual Support (Marathi, Hindi) | 🚧 **In Progress (Hindi & Marathi Localization Built)** |
+| **Phase 4** | Months 6–12 | Authorised Public CCTV Scanning Pilot & Multilingual Support (Marathi, Hindi) | ✅ **Core Built (Pilot Scanner + HI/MR)** |
 
 ---
 
@@ -44,8 +44,8 @@ Planned PPT goals: *"On-device AI face matching that works offline"*, *"Within t
 2. **72-Hour Critical Response Window (`DateUtils` + UI Badges)** — ✅ Built
    - Tracks elapsed hours from report creation (`< 24h` CRITICAL, `<= 72h` 72h Window).
    - Surfaces urgency indicators on case cards (`ReportAdapter`) and case details (`MissedPersonDetailActivity`).
-3. **Privacy-First Contact Relay** — 📋 Next in Phase 1
-   - Toggle to mask raw phone numbers in public cards and route first contact via in-app secure chat or masked relay.
+3. **Privacy-First Contact Relay (`PrivacyUtils`)** — ✅ Built
+   - Public detail views mask raw phone numbers (`PrivacyUtils.maskPhoneNumber`) while preserving 1-tap emergency dial/in-app chat, and keep full numbers visible to the case owner and verified Police/Admin officers.
 
 ---
 
@@ -85,5 +85,6 @@ Planned PPT timeline: *12 months (CCTV scanning pilot, SNS alerts, Marathi and H
 1. **Multilingual Support (English, Hindi `hi`, Marathi `mr`)** — ✅ Core Built
    - Added `LocaleHelper` and `values-hi/strings.xml` + `values-mr/strings.xml` for core app navigation, reporting, matching, and profile controls.
    - Added in-app Language Switcher in `ProfileActivity`.
-2. **Authorised Public CCTV Scanning Pilot** — 📋 Planned
-   - Edge/ECS RTSP frame-sampling worker using police-authorised public camera feeds only, publishing match alerts via AWS SNS + in-app `NotificationActivity`, with strict privacy & audit logging.
+2. **Authorised Public CCTV Scanning Pilot (`backend/cctv_scanner/`)** — ✅ Core Built
+   - Built [scanner.py](backend/cctv_scanner/scanner.py) with police-authorisation gate (`authorized == true` + `authorityRef` permit ID required, private feeds blocked), zero-retention handling of unmatched frames, and Phase 3 `/ai/match` (Rekognition + SNS) dispatch.
+   - Added in-app **CCTV & Sighting Leads** viewer and live **Cloud Backend Switcher (Appwrite / AWS)** inside [PoliceDashboardActivity](app/src/main/java/com/ritesh/hoppeconnect/PoliceDashboardActivity.java).

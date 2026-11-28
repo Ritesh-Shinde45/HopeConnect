@@ -82,10 +82,13 @@ public class PoliceDashboardActivity extends AppCompatActivity {
         swipeRefresh   = findViewById(R.id.policeSwipeRefresh);
 
         String badgeText = badgeId.isEmpty() ? stationName : stationName + " • Badge " + badgeId;
+        badgeText += CloudConfig.isAwsEnabled(this) ? " • AWS" : " • Appwrite";
         tvStationBadge.setText(badgeText);
 
         findViewById(R.id.ivPoliceBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnPoliceUpload).setOnClickListener(v -> openOfficialUploadDialog());
+        findViewById(R.id.btnPoliceCloud).setOnClickListener(v -> openCloudConfigDialog());
+        findViewById(R.id.cardKpiSightings).setOnClickListener(v -> openSightingsAndCctvDialog());
 
         RecyclerView rv = findViewById(R.id.rvPoliceCases);
         rv.setLayoutManager(new LinearLayoutManager(this));
@@ -338,5 +341,104 @@ public class PoliceDashboardActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private void openCloudConfigDialog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(48, 24, 48, 12);
+
+        EditText etEndpoint = new EditText(this);
+        etEndpoint.setHint("AWS API Gateway URL (leave blank for Appwrite)");
+        etEndpoint.setText(CloudConfig.getAwsEndpoint(this));
+        box.addView(etEndpoint);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Cloud Backend Configuration")
+                .setMessage("Current backend: " + (CloudConfig.isAwsEnabled(this) ? "AWS API Gateway" : "Appwrite Cloud"))
+                .setView(box)
+                .setPositiveButton("Use AWS API", (d, w) -> {
+                    String url = etEndpoint.getText().toString().trim();
+                    if (url.isEmpty()) {
+                        Toast.makeText(this, "Enter an AWS API Gateway URL", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    CloudConfig.configureAws(this, url, true);
+                    caseRepo = CaseRepositoryFactory.create(this);
+                    String base = badgeId.isEmpty() ? stationName : stationName + " • Badge " + badgeId;
+                    tvStationBadge.setText(base + " • AWS");
+                    loadData();
+                })
+                .setNeutralButton("Use Appwrite", (d, w) -> {
+                    CloudConfig.configureAws(this, etEndpoint.getText().toString().trim(), false);
+                    caseRepo = CaseRepositoryFactory.create(this);
+                    String base = badgeId.isEmpty() ? stationName : stationName + " • Badge " + badgeId;
+                    tvStationBadge.setText(base + " • Appwrite");
+                    loadData();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void openSightingsAndCctvDialog() {
+        Toast.makeText(this, "Loading sighting & CCTV leads…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                Databases db = AppwriteService.getDatabases();
+                List<? extends io.appwrite.models.Document<?>> docs = AppwriteHelper.listDocuments(
+                        db, AppwriteService.DB_ID, AppwriteService.COL_SIGHTINGS,
+                        java.util.Arrays.asList(
+                                Query.Companion.orderDesc("$createdAt"),
+                                Query.Companion.limit(20)
+                        )
+                ).getDocuments();
+
+                List<String> lines = new ArrayList<>();
+                List<String> reportIds = new ArrayList<>();
+                for (io.appwrite.models.Document<?> doc : docs) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> d = (Map<String, Object>) doc.getData();
+                    String rName = d.get("reportName") != null ? d.get("reportName").toString() : "Unknown";
+                    String loc = d.get("watcherLocation") != null ? d.get("watcherLocation").toString() : "Location N/A";
+                    String who = d.get("watcherName") != null ? d.get("watcherName").toString() : "Watcher";
+                    String st = d.get("status") != null ? d.get("status").toString() : "pending";
+                    String rid = d.get("reportId") != null ? d.get("reportId").toString() : "";
+                    lines.add("[" + st.toUpperCase(Locale.ROOT) + "] " + rName + " — " + loc + " (by " + who + ")");
+                    reportIds.add(rid);
+                }
+
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    if (lines.isEmpty()) {
+                        new AlertDialog.Builder(this)
+                                .setTitle("CCTV & Sighting Leads")
+                                .setMessage("No sighting or CCTV leads recorded yet.")
+                                .setPositiveButton("OK", null)
+                                .show();
+                        return;
+                    }
+                    new AlertDialog.Builder(this)
+                            .setTitle("CCTV & Sighting Leads (" + lines.size() + ")")
+                            .setItems(lines.toArray(new String[0]), (d, idx) -> {
+                                String rid = reportIds.get(idx);
+                                if (!rid.isEmpty()) {
+                                    Intent i = new Intent(this, MissedPersonDetailActivity.class);
+                                    i.putExtra(MissedPersonDetailActivity.EXTRA_REPORT_ID, rid);
+                                    i.putExtra(MissedPersonDetailActivity.EXTRA_IS_ADMIN, true);
+                                    startActivity(i);
+                                }
+                            })
+                            .setNegativeButton("Close", null)
+                            .show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (!isDestroyed() && !isFinishing()) {
+                        Toast.makeText(this, "Leads load failed: " + e.getMessage(),
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        }).start();
     }
 }

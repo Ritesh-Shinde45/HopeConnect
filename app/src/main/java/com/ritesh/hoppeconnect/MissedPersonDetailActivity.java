@@ -138,16 +138,27 @@ public class MissedPersonDetailActivity extends AppCompatActivity {
         tvGender.setText(nz(model.gender, "Not specified"));
         tvMissingSince.setText(nz(model.missingSince, "Unknown"));
         tvDescription.setText(nz(model.description, "No description provided."));
-        tvContact.setText(nz(model.contact, "Not provided"));
-        tvEmergency1.setText(nz(model.emergencyContact1, "Not provided"));
+        boolean isReporter = !myUserId.isEmpty() && myUserId.equals(uploaderUserId);
+        boolean isAdmin = isAdminView;
+        boolean maskPublicPhones = !isReporter && !isAdmin
+                && PrivacyUtils.isPhoneMaskingEnabled(this);
+
+        String cPrimary = nz(model.contact, "Not provided");
+        String cEmerg1  = nz(model.emergencyContact1, "Not provided");
+        tvContact.setText(maskPublicPhones ? PrivacyUtils.maskPhoneNumber(cPrimary) : cPrimary);
+        tvEmergency1.setText(maskPublicPhones ? PrivacyUtils.maskPhoneNumber(cEmerg1) : cEmerg1);
 
         if (model.emergencyContact2 != null && !model.emergencyContact2.isEmpty()) {
             layoutEmergency2.setVisibility(View.VISIBLE);
-            tvEmergency2.setText(model.emergencyContact2);
+            tvEmergency2.setText(maskPublicPhones
+                    ? PrivacyUtils.maskPhoneNumber(model.emergencyContact2)
+                    : model.emergencyContact2);
         }
         if (model.emergencyContact3 != null && !model.emergencyContact3.isEmpty()) {
             layoutEmergency3.setVisibility(View.VISIBLE);
-            tvEmergency3.setText(model.emergencyContact3);
+            tvEmergency3.setText(maskPublicPhones
+                    ? PrivacyUtils.maskPhoneNumber(model.emergencyContact3)
+                    : model.emergencyContact3);
         }
 
        
@@ -234,8 +245,6 @@ public class MissedPersonDetailActivity extends AppCompatActivity {
         }
 
        
-        boolean isReporter = !myUserId.isEmpty() && myUserId.equals(uploaderUserId);
-        boolean isAdmin = isAdminView;
         if ((isReporter || isAdmin) && cardDeleteReport != null) {
             cardDeleteReport.setVisibility(View.VISIBLE);
         }

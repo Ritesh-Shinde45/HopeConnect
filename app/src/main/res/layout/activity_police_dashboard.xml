@@ -35,7 +35,7 @@
                 android:layout_centerVertical="true"
                 android:layout_marginStart="12dp"
                 android:layout_toEndOf="@id/ivPoliceBack"
-                android:layout_toStartOf="@id/btnPoliceUpload"
+                android:layout_toStartOf="@id/btnPoliceCloud"
                 android:orientation="vertical">
 
                 <TextView
@@ -54,6 +54,19 @@
                     android:textColor="#B7C0E0"
                     android:textSize="12sp" />
             </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPoliceCloud"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginEnd="6dp"
+                android:layout_toStartOf="@id/btnPoliceUpload"
+                android:layout_centerVertical="true"
+                android:backgroundTint="#262E57"
+                android:text="Cloud"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                app:cornerRadius="10dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPoliceUpload"
@@ -127,10 +140,13 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/cardKpiSightings"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:background="#262E57"
+                android:clickable="true"
+                android:focusable="true"
                 android:orientation="vertical"
                 android:padding="10dp">
 
@@ -146,7 +162,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Sighting Leads"
+                    android:text="CCTV &amp; Leads ▸"
                     android:textColor="#D5DCF4"
                     android:textSize="11sp" />
             </LinearLayout>

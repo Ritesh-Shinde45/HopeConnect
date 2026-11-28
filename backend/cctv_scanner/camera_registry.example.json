@@ -1,0 +1,26 @@
+[
+  {
+    "cameraId": "PUNE-RAIL-CAM-04",
+    "location": "Pune Railway Station - Gate 2 Concourse",
+    "authorityRef": "PUNE-GRP-PERMIT-2026-014",
+    "feedType": "public_rtsp",
+    "streamUrl": "rtsp://example-public-feed.local/gate2",
+    "authorized": true
+  },
+  {
+    "cameraId": "SHIVAJINAGAR-BUS-01",
+    "location": "Shivajinagar Bus Stand - Platform A",
+    "authorityRef": "PUNE-TRAFFIC-PERMIT-2026-009",
+    "feedType": "public_rtsp",
+    "streamUrl": "rtsp://example-public-feed.local/platform-a",
+    "authorized": true
+  },
+  {
+    "cameraId": "UNVERIFIED-CAM-99",
+    "location": "Private Feed (Must Be Blocked)",
+    "authorityRef": "",
+    "feedType": "private",
+    "streamUrl": "rtsp://private.local/cam99",
+    "authorized": false
+  }
+]
