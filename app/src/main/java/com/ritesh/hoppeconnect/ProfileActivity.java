@@ -47,7 +47,7 @@ public class ProfileActivity extends AppCompatActivity {
     private TextView tvUserName, tvLocation;
     private LinearLayout layoutEditProfile, layoutChangePassword, layoutNotifications;
     private LinearLayout layoutAbout, layoutPrivacy, layoutHelp, layoutLanguage, layoutLogout;
-    private LinearLayout layoutMyReports;
+    private LinearLayout layoutMyReports, layoutPolicePortal;
     private BottomNavigationView bottomNav;
     private FrameLayout imagePreviewContainer;
     private PhotoView fullImagePreview;
@@ -94,6 +94,7 @@ public class ProfileActivity extends AppCompatActivity {
         layoutLanguage = findViewById(R.id.layoutLanguage);
         layoutLogout = findViewById(R.id.layoutLogout);
         layoutMyReports = findViewById(R.id.layoutMyReports);
+        layoutPolicePortal = findViewById(R.id.layoutPolicePortal);
         imagePreviewContainer = findViewById(R.id.imagePreviewContainer);
         fullImagePreview = findViewById(R.id.fullImagePreview);
         blurOverlay = findViewById(R.id.blurOverlay);
@@ -400,6 +401,9 @@ public class ProfileActivity extends AppCompatActivity {
             layoutMyReports.setOnClickListener(v ->
                     startActivity(new Intent(this, MyReportsActivity.class)));
 
+        if (layoutPolicePortal != null)
+            layoutPolicePortal.setOnClickListener(v -> openPolicePortal());
+
         layoutLogout.setOnClickListener(v -> showLogoutDialog());
     }
     private void goHome() {
@@ -420,6 +424,53 @@ public class ProfileActivity extends AppCompatActivity {
             if (id == R.id.nav_chat) { startActivity(new Intent(this, ChatsActivity.class)); return true; }
             return false;
         });
+    }
+
+    private void openPolicePortal() {
+        SharedPreferences prefs = getSharedPreferences("hoppe_prefs", MODE_PRIVATE);
+        String role = prefs.getString("logged_in_role", "user");
+        String station = prefs.getString(PoliceDashboardActivity.KEY_STATION, "");
+        String badge = prefs.getString(PoliceDashboardActivity.KEY_BADGE, "");
+
+        if ("admin".equals(role) || "police".equals(role)
+                || PoliceUtils.isValidStationInfo(station, badge)) {
+            startActivity(new Intent(this, PoliceDashboardActivity.class));
+            return;
+        }
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(48, 24, 48, 12);
+
+        android.widget.EditText etStation = new android.widget.EditText(this);
+        etStation.setHint("Police Station / Unit (e.g. Pune Shivajinagar PS)");
+        box.addView(etStation);
+
+        android.widget.EditText etBadge = new android.widget.EditText(this);
+        etBadge.setHint("Officer Badge / Service ID");
+        box.addView(etBadge);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Police & Authority Verification")
+                .setMessage("Enter your station and officer ID to access Police Command Portal.")
+                .setView(box)
+                .setPositiveButton("Open Portal", (d, w) -> {
+                    String st = etStation.getText().toString().trim();
+                    String bd = etBadge.getText().toString().trim();
+                    if (!PoliceUtils.isValidStationInfo(st, bd)) {
+                        Toast.makeText(this,
+                                "Enter valid station name and badge ID (min 3 chars)",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    prefs.edit()
+                            .putString(PoliceDashboardActivity.KEY_STATION, st)
+                            .putString(PoliceDashboardActivity.KEY_BADGE, bd)
+                            .apply();
+                    startActivity(new Intent(this, PoliceDashboardActivity.class));
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void showLanguageDialog() {

@@ -62,6 +62,14 @@ public class NewReportActivity extends AppCompatActivity {
     private static final String COLLECTION_ID = "reports";
     private static final int    MAX_REPORTS   = 5;
 
+    public static final String EXTRA_OFFICIAL_POLICE_MODE = "official_police_mode";
+    public static final String EXTRA_POLICE_STATION       = "police_station";
+    public static final String EXTRA_FIR_NUMBER           = "fir_number";
+
+    private boolean officialPoliceMode = false;
+    private String  policeStationName  = "";
+    private String  firNumber          = "";
+
    
     private TextInputEditText etName, etAge, etMissingSince, etContact,
             etEmergencyContact1, etEmergencyContact2, etEmergencyContact3, etDescription;
@@ -118,6 +126,12 @@ public class NewReportActivity extends AppCompatActivity {
         fusedLocation = LocationServices.getFusedLocationProviderClient(this);
         calendar      = Calendar.getInstance();
         dateFormat    = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+
+        officialPoliceMode = getIntent().getBooleanExtra(EXTRA_OFFICIAL_POLICE_MODE, false);
+        policeStationName  = getIntent().getStringExtra(EXTRA_POLICE_STATION);
+        firNumber          = getIntent().getStringExtra(EXTRA_FIR_NUMBER);
+        if (policeStationName == null) policeStationName = "";
+        if (firNumber == null) firNumber = "";
 
         initViews();
         setupGenderDropdown();
@@ -338,10 +352,10 @@ public class NewReportActivity extends AppCompatActivity {
                     getSharedPreferences("hoppe_prefs", MODE_PRIVATE);
             String userId = prefs.getString("logged_in_user_id", null);
 
-            if (userId != null && !userId.isEmpty()) {
+            if (userId != null && !userId.isEmpty() && !officialPoliceMode) {
                 checkLimitThenUpload(userId);
             } else {
-                uploadAndSave(null);
+                uploadAndSave(userId);
             }
         });
     }
@@ -531,7 +545,13 @@ public class NewReportActivity extends AppCompatActivity {
 
         android.content.SharedPreferences prefs =
                 getSharedPreferences("hoppe_prefs", MODE_PRIVATE);
-        String reporterName = prefs.getString("logged_in_name", "");
+        String reporterName = officialPoliceMode
+                ? ("Police • " + (policeStationName.isEmpty() ? "Station" : policeStationName))
+                : prefs.getString("logged_in_name", "");
+        String finalDesc = officialPoliceMode
+                ? PoliceUtils.formatOfficialFirDescription(
+                        policeStationName, firNumber, safeText(etDescription))
+                : safeText(etDescription);
 
         Map<String, Object> data = new HashMap<>();
         data.put("name",              safeText(etName));
@@ -542,12 +562,12 @@ public class NewReportActivity extends AppCompatActivity {
         data.put("emergencyContact1", safeText(etEmergencyContact1));
         data.put("emergencyContact2", safeText(etEmergencyContact2));
         data.put("emergencyContact3", safeText(etEmergencyContact3));
-        data.put("description",       safeText(etDescription));
+        data.put("description",       finalDesc);
         data.put("photoUrls",         photoUrls);
         data.put("userId",            userId != null ? userId : "");
         data.put("reportedBy",        userId != null ? userId : "");
         data.put("reporterName",      reporterName);
-        data.put("status",            "pending");
+        data.put("status",            officialPoliceMode ? "active" : "pending");
         data.put("locationLat",       locationLat);
         data.put("locationLng",       locationLng);
         if (documentUrl != null && documentUrl.startsWith("http")) {
@@ -587,7 +607,9 @@ public class NewReportActivity extends AppCompatActivity {
                                     Toast.LENGTH_LONG).show();
                         } else {
                             Toast.makeText(this,
-                                    "✅ Report submitted! Waiting for admin approval.",
+                                    officialPoliceMode
+                                            ? "✅ Official police case published!"
+                                            : "✅ Report submitted! Waiting for admin approval.",
                                     Toast.LENGTH_LONG).show();
                             finish();
                         }

@@ -103,6 +103,12 @@
             android:exported="false"
             android:launchMode="singleTop" />
 
+        <!-- Police Command Portal (Phase 2) -->
+        <activity
+            android:name=".PoliceDashboardActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
         <!-- Profile sub-screens -->
         <activity android:name=".EditProfileActivity" />
         <activity android:name=".ChangePasswordActivity" />

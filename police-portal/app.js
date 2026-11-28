@@ -301,6 +301,28 @@ document.getElementById("btnDemoMode").addEventListener("click", () => {
   render();
 });
 
+document.getElementById("btnExportCsv").addEventListener("click", () => {
+  const header = "ID,Name,Age,Gender,Status,Critical72h,FIR/Station,Location,MissingSince\n";
+  const rows = state.cases.map((c) => [
+    c.id,
+    c.name,
+    c.age,
+    c.gender,
+    c.status,
+    isCritical72(c) ? "YES" : "NO",
+    c.firRef || "",
+    c.location || "",
+    c.missingSince || ""
+  ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","));
+  const blob = new Blob([header + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `hopeconnect_police_triage_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (m) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"

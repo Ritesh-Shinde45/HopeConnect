@@ -20,5 +20,6 @@
     <string name="about_hopeconnect">HopeConnect के बारे में</string>
     <string name="privacy_policy">गोपनीयता नीति</string>
     <string name="help_and_support">सहायता और समर्थन</string>
+    <string name="police_portal_title">पुलिस एवं प्राधिकरण पोर्टल</string>
     <string name="logout">लॉग आउट</string>
 </resources>

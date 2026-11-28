@@ -12,7 +12,7 @@
 |---|---|---|---|
 | **Phase 0** | Immediate | Bug Fixes, Crash Resolution & Dark Mode Stabilization | ✅ **Completed** |
 | **Phase 1** | Month 1 (Working Prototype+) | Offline On-Device AI Face Cache, 72-Hour Critical Window, Privacy Masking | 🚧 **In Progress (Core Built)** |
-| **Phase 2** | Months 1–6 | Police Portal (Web Dashboard) & Police/Authority Case Actions + Backend Abstraction | 🚧 **In Progress (Portal & Repo Scaffolded)** |
+| **Phase 2** | Months 1–6 | Police Portal (Web Dashboard) & Police/Authority Case Actions + Backend Abstraction | ✅ **Core Built (In-App + Web Portal)** |
 | **Phase 3** | Months 3–6 | AWS Cloud Migration (DynamoDB, S3, Cognito, Lambda, Rekognition, API Gateway, SNS) | 📋 **Planned (Adapter Interface Ready)** |
 | **Phase 4** | Months 6–12 | Authorised Public CCTV Scanning Pilot & Multilingual Support (Marathi, Hindi) | 🚧 **In Progress (Hindi & Marathi Localization Built)** |
 
@@ -54,11 +54,12 @@ Planned PPT goals: *"NEW: Police portal to manage cases, act on matches and uplo
 
 1. **Backend Abstraction (`CaseRepository`)** — ✅ Built
    - Clean repository interface decoupling UI from Appwrite so AWS DynamoDB/API Gateway can be swapped in Phase 3 without UI rewrites.
-2. **Police Web Portal (`police-portal/`)** — ✅ Foundation Built
+2. **Police Web Portal (`police-portal/`)** — ✅ Built
    - Responsive single-page Police Command Dashboard (`police-portal/index.html`, `styles.css`, `app.js`) deployable to AWS Amplify / static hosting.
-   - Supports case queue filtering (`Pending`, `Active 72h`, `Matched`, `Resolved`), FIR / station verification workflow, match alert review, and official police report creation.
-3. **In-App Police / Authority Role** — 📋 Next in Phase 2
-   - Extend `logged_in_role` (`user`, `police`, `admin`) with station ID verification and direct case escalation from Android to the Police Portal.
+   - Supports case queue filtering (`Pending`, `Active 72h`, `Matched`, `Resolved`), FIR / station verification workflow, match alert review, CSV patrol export, and official police report creation.
+3. **In-App Police / Authority Role (`PoliceDashboardActivity`)** — ✅ Built
+   - Added [PoliceDashboardActivity](app/src/main/java/com/ritesh/hoppeconnect/PoliceDashboardActivity.java), [PoliceCaseAdapter](app/src/main/java/com/ritesh/hoppeconnect/PoliceCaseAdapter.java), and [PoliceUtils](app/src/main/java/com/ritesh/hoppeconnect/PoliceUtils.java) accessible from Profile via station/badge verification (`"Police & Authority Portal"`).
+   - Supports 72-hour critical triage KPIs, FIR verification & reporter notification, marking cases found, and official police case uploads (`NewReportActivity` auto-published as `active`).
 
 ---
 

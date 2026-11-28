@@ -51,4 +51,34 @@ public class HopeConnectUnitTest {
         assertNull(FaceEmbeddingCache.bytesToFloats(new byte[3]));
         assertNull(FaceEmbeddingCache.bytesToFloats(null));
     }
+
+    @Test
+    public void policeUtils_validatesStationAndFormatsFirAndSortsTriage() {
+        assertFalse(PoliceUtils.isValidStationInfo("PS", "123"));
+        assertFalse(PoliceUtils.isValidStationInfo("Pune PS", "12"));
+        assertTrue(PoliceUtils.isValidStationInfo("Pune Shivajinagar PS", "MH-204"));
+
+        String formatted = PoliceUtils.formatOfficialFirDescription(
+                "Pune PS", "204/2026", "Last seen near gate 2");
+        assertTrue(formatted.startsWith("[POLICE VERIFIED • Pune PS • FIR: 204/2026]"));
+        assertTrue(formatted.contains("Last seen near gate 2"));
+        assertEquals(formatted, PoliceUtils.formatOfficialFirDescription("Pune PS", "204/2026", formatted));
+
+        long now = 1_780_000_000_000L;
+        ReportModel oldFound = new ReportModel();
+        oldFound.id = "1";
+        oldFound.status = "found";
+        oldFound.createdAt = now - 10L * 3600 * 1000;
+
+        ReportModel criticalActive = new ReportModel();
+        criticalActive.id = "2";
+        criticalActive.status = "active";
+        criticalActive.createdAt = now - 20L * 3600 * 1000;
+
+        java.util.List<ReportModel> list = new java.util.ArrayList<>();
+        list.add(oldFound);
+        list.add(criticalActive);
+        PoliceUtils.sortByTriagePriority(list, now);
+        assertEquals("2", list.get(0).id);
+    }
 }

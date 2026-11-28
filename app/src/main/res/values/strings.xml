@@ -36,5 +36,6 @@
     <string name="about_hopeconnect">About HopeConnect</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="help_and_support">Help and Support</string>
+    <string name="police_portal_title">Police &amp; Authority Portal</string>
     <string name="logout">Logout</string>
 </resources>
