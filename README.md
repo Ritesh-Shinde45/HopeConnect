@@ -10,7 +10,7 @@ HopeConnect combines **on-device AI face recognition (MobileFaceNet TFLite)**, *
 
 ## Download & Repository
 
-- **APK Release**: [HopeConnect APK (v1.0.3)](https://github.com/Ritesh-Shinde45/HopeConnect-App/releases/download/v1.0.3/HopeConnect.apk)
+- **APK Release**: [HopeConnect APK (v2.0.0)](https://github.com/Ritesh-Shinde45/HopeConnect/releases/tag/v2.0.0)
 - **Repository**: [HopeConnect on GitHub](https://github.com/Ritesh-Shinde45/HopeConnect-App.git)
 - **Supported Android**: Android 7.0+ (API 24–35)
 
