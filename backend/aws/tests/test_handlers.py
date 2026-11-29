@@ -246,6 +246,44 @@ class AwsHandlersTest(unittest.TestCase):
             })
             self.assertEqual(msg_res["statusCode"], 201)
 
+    def test_media_rejects_path_traversal_and_disallowed_folder(self):
+        fake_s3 = MagicMock()
+        with patch.object(media_handler, "_get_s3", return_value=fake_s3):
+            bad_get = media_handler.lambda_handler({
+                "requestContext": {"http": {"method": "GET"}},
+                "queryStringParameters": {"key": "../../etc/passwd"},
+            })
+            bad_folder = media_handler.lambda_handler({
+                "requestContext": {"http": {"method": "POST"}},
+                "body": json.dumps({"contentType": "image/jpeg", "folder": "secrets"}),
+            })
+            bad_del = media_handler.lambda_handler({
+                "requestContext": {"http": {"method": "DELETE"}},
+                "queryStringParameters": {"key": "other_bucket_path/item.jpg"},
+            })
+        self.assertEqual(bad_get["statusCode"], 400)
+        self.assertEqual(bad_folder["statusCode"], 400)
+        self.assertEqual(bad_del["statusCode"], 400)
+        fake_s3.delete_object.assert_not_called()
+
+    def test_auth_register_blocks_privilege_escalation(self):
+        fake_users = MagicMock()
+        fake_users.query.return_value = {"Items": []}
+        with patch.object(auth_handler, "_get_table", return_value=fake_users):
+            res = auth_handler.lambda_handler({
+                "rawPath": "/auth/register",
+                "requestContext": {"http": {"method": "POST"}},
+                "body": json.dumps({
+                    "name": "Attacker",
+                    "email": "attacker@example.com",
+                    "password": "StrongPassword1!",
+                    "role": "admin",
+                }),
+            })
+        self.assertEqual(res["statusCode"], 201)
+        stored_item = fake_users.put_item.call_args.kwargs["Item"]
+        self.assertEqual(stored_item["role"], "user")
+
 
 if __name__ == "__main__":
     unittest.main()

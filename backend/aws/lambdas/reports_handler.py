@@ -5,7 +5,7 @@ import uuid
 import boto3
 from boto3.dynamodb.conditions import Key
 
-from common import coerce_int, get_method, parse_body, response
+from common import coerce_int, get_method, parse_body, response, safe_error_response
 
 ALLOWED_STATUSES = {"pending", "active", "found", "resolved", "fake", "rejected", "closed"}
 ALLOWED_UPDATE_FIELDS = {
@@ -188,4 +188,4 @@ def lambda_handler(event, context=None):
 
         return response(405, {"error": f"Unsupported method {method} ({route_key})"})
     except Exception as exc:
-        return response(500, {"error": str(exc)})
+        return safe_error_response("reports_handler", exc)

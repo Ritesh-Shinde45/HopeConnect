@@ -5,7 +5,7 @@ import uuid
 import boto3
 from boto3.dynamodb.conditions import Key
 
-from common import coerce_int, get_method, get_path, parse_body, response
+from common import coerce_int, get_method, get_path, parse_body, response, safe_error_response
 
 
 def _ddb():
@@ -335,4 +335,4 @@ def lambda_handler(event, context=None):
             return _handle_chats(method, path, path_params, query_params, payload)
         return response(404, {"error": f"Unknown route {path}"})
     except Exception as exc:
-        return response(500, {"error": str(exc)})
+        return safe_error_response("community_handler", exc)

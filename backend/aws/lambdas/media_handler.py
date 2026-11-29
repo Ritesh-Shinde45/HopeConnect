@@ -1,14 +1,38 @@
 import os
+import posixpath
 import urllib.parse
 import uuid
 
 import boto3
 
-from common import CORS_HEADERS, get_method, parse_body, response
+from common import CORS_HEADERS, get_method, parse_body, response, safe_error_response
+
+ALLOWED_MEDIA_PREFIXES = ("reports/", "users/", "chats/", "documents/")
 
 
 def _get_s3():
     return boto3.client("s3")
+
+
+def _sanitize_key(raw_key):
+    if not raw_key:
+        return None
+    cleaned = str(raw_key).strip().replace("\\", "/").lstrip("/")
+    if not cleaned or ".." in cleaned.split("/") or "\x00" in cleaned:
+        return None
+    norm = posixpath.normpath(cleaned)
+    if norm.startswith("../") or norm == ".." or norm.startswith("/"):
+        return None
+    if not any(norm.startswith(prefix) for prefix in ALLOWED_MEDIA_PREFIXES):
+        return None
+    return norm
+
+
+def _sanitize_folder(raw_folder):
+    folder = str(raw_folder or "reports").strip().replace("\\", "/").strip("/")
+    if folder not in {p.rstrip("/") for p in ALLOWED_MEDIA_PREFIXES}:
+        return None
+    return folder
 
 
 def lambda_handler(event, context=None):
@@ -23,9 +47,9 @@ def lambda_handler(event, context=None):
         s3 = _get_s3()
 
         if method == "GET":
-            object_key = (query_params.get("key") or "").strip().lstrip("/")
+            object_key = _sanitize_key(query_params.get("key"))
             if not object_key:
-                return response(400, {"error": "key query parameter is required"})
+                return response(400, {"error": "Valid key query parameter is required"})
             get_url = s3.generate_presigned_url(
                 "get_object",
                 Params={"Bucket": bucket, "Key": object_key},
@@ -41,14 +65,16 @@ def lambda_handler(event, context=None):
             }
 
         if method == "DELETE":
-            object_key = (query_params.get("key") or "").strip().lstrip("/")
+            object_key = _sanitize_key(query_params.get("key"))
             if not object_key:
-                return response(400, {"error": "key query parameter is required"})
+                return response(400, {"error": "Valid key query parameter is required"})
             s3.delete_object(Bucket=bucket, Key=object_key)
             return response(200, {"deleted": True, "key": object_key})
 
         payload = parse_body(event)
-        folder = str(payload.get("folder") or "reports").strip("/")
+        folder = _sanitize_folder(payload.get("folder"))
+        if not folder:
+            return response(400, {"error": "Invalid media folder"})
         content_type = str(payload.get("contentType") or "image/jpeg")
         lower_ct = content_type.lower()
         if "pdf" in lower_ct:
@@ -59,8 +85,13 @@ def lambda_handler(event, context=None):
             ext = "webp"
         else:
             ext = "jpg"
-        custom_key = str(payload.get("key") or "").strip().lstrip("/")
-        object_key = custom_key or f"{folder}/{uuid.uuid4().hex}.{ext}"
+        custom_raw = payload.get("key")
+        if custom_raw:
+            object_key = _sanitize_key(custom_raw)
+            if not object_key:
+                return response(400, {"error": "Invalid custom object key"})
+        else:
+            object_key = f"{folder}/{uuid.uuid4().hex}.{ext}"
 
         upload_url = s3.generate_presigned_url(
             "put_object",
@@ -93,4 +124,4 @@ def lambda_handler(event, context=None):
             "presignedGetUrl": presigned_get_url,
         })
     except Exception as exc:
-        return response(500, {"error": str(exc)})
+        return safe_error_response("media_handler", exc)

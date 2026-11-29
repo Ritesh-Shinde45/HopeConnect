@@ -1,11 +1,16 @@
 import hashlib
 import hmac
 import json
+import logging
 import os
 import secrets
 from decimal import Decimal
 
 import boto3
+
+logger = logging.getLogger("hopeconnect")
+if not logger.handlers:
+    logging.basicConfig(level=logging.INFO)
 
 CORS_HEADERS = {
     "Content-Type": "application/json",
@@ -105,6 +110,12 @@ def sanitize_user(item):
     out.pop("passwordHash", None)
     out.pop("password", None)
     return out
+
+
+def safe_error_response(tag, exc, status_code=500):
+    """Logs internal details server-side without leaking stack/AWS internals to callers."""
+    logger.exception("[%s] Unhandled error: %s", tag, exc)
+    return response(status_code, {"error": "Internal server error"})
 
 
 def coerce_int(val, default=0):

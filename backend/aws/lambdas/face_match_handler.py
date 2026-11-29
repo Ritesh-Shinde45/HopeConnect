@@ -6,7 +6,7 @@ import uuid
 
 import boto3
 
-from common import coerce_int, get_method, get_path, parse_body, response
+from common import coerce_int, get_method, get_path, parse_body, response, safe_error_response
 
 
 def _get_clients():
@@ -142,4 +142,4 @@ def lambda_handler(event, context=None):
 
         return response(200, {"matches": matches, "count": len(matches)})
     except Exception as exc:
-        return response(500, {"error": str(exc)})
+        return safe_error_response("face_match_handler", exc)

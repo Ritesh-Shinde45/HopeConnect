@@ -13,6 +13,7 @@ from common import (
     hash_password,
     parse_body,
     response,
+    safe_error_response,
     sanitize_user,
     verify_password,
 )
@@ -202,6 +203,15 @@ def lambda_handler(event, context=None):
                 if migrated and (password.startswith("pbkdf2_sha256$") or "$" in password)
                 else hash_password(password)
             )
+            # Never trust arbitrary "police" or "admin" self-escalation on public signup
+            admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+            if migrated and role in {"user", "admin", "police"}:
+                safe_role = role
+            elif role == "admin" and admin_email and email == admin_email:
+                safe_role = "admin"
+            else:
+                safe_role = "user"
+
             item = {
                 "userId": user_id,
                 "name": name,
@@ -209,7 +219,7 @@ def lambda_handler(event, context=None):
                 "email": email,
                 "phone": phone,
                 "mobile": phone,
-                "role": role if role in {"user", "admin", "police"} else "user",
+                "role": safe_role,
                 "profilePhotoUrl": str(payload.get("profilePhotoUrl") or payload.get("photoUrl") or ""),
                 "photoId": str(payload.get("photoId") or ""),
                 "location": str(payload.get("location") or payload.get("address") or ""),
@@ -258,6 +268,21 @@ def lambda_handler(event, context=None):
             user_role = str(user.get("role") or "user").lower()
             if required_role == "admin" and user_role != "admin":
                 return response(403, {"error": "No admin privileges associated with this account"})
+
+            # Upgrade legacy non-PBKDF2 password hashes to PBKDF2-SHA256 on successful login
+            existing_hash = str(user.get("passwordHash") or user.get("password") or "")
+            if not existing_hash.startswith("pbkdf2_sha256$") and password:
+                try:
+                    table.update_item(
+                        Key={"userId": user["userId"]},
+                        UpdateExpression="SET passwordHash = :ph, updatedAt = :u REMOVE password",
+                        ExpressionAttributeValues={
+                            ":ph": hash_password(password),
+                            ":u": int(time.time() * 1000),
+                        },
+                    )
+                except Exception:
+                    pass
 
             return response(200, {"user": sanitize_user(user), "token": secrets.token_urlsafe(32)})
 
@@ -380,4 +405,4 @@ def lambda_handler(event, context=None):
 
         return response(405, {"error": f"Unsupported method {method}"})
     except Exception as exc:
-        return response(500, {"error": str(exc)})
+        return safe_error_response("auth_handler", exc)
