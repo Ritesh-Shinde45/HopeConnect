@@ -21,19 +21,12 @@ import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.common.api.ApiException;
+import com.google.gson.JsonObject;
 import com.ritesh.hoppeconnect.databinding.RegisterPageBinding;
 
-import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
-
-import io.appwrite.exceptions.AppwriteException;
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
 
 public class RegisterActivity extends AppCompatActivity {
 
@@ -73,8 +66,6 @@ public class RegisterActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = RegisterPageBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-
-        AppwriteService.init(this);
 
         setupGoogleSignIn();
         setupPasswordStrengthWatcher();
@@ -147,28 +138,19 @@ public class RegisterActivity extends AppCompatActivity {
         if (account.getEmail() == null) return;
         String email       = account.getEmail();
         String displayName = account.getDisplayName() != null ? account.getDisplayName() : "";
-        boolean isAdmin    = AppwriteService.isAdminEmail(email);
+        boolean isAdmin    = CloudConfig.isAdminEmail(email);
 
         Log.d(TAG, "handleGoogleResult — email=" + email + "  isAdmin=" + isAdmin);
         setLoading(true);
 
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                String col   = isAdmin ? AppwriteService.COL_ADMINS : AppwriteService.COL_USERS;
+                JsonObject existing = AwsApiClient.findUserByEmail(email);
 
-                List<? extends Document<?>> docs =
-                        AppwriteHelper.findUserByField(db, col, "email", email).getDocuments();
-
-                if (!docs.isEmpty()) {
-                   
-                    Document<?> doc = docs.get(0);
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> data = (Map<String, Object>) doc.getData();
-                    String uid  = doc.getId();
-                    String name = data.get("name") != null
-                            ? data.get("name").toString() : displayName;
-                    String role = isAdmin ? "admin" : "user";
+                if (existing != null) {
+                    String uid  = AwsApiClient.str(existing, "userId", "");
+                    String name = AwsApiClient.str(existing, "name", displayName);
+                    String role = isAdmin ? "admin" : AwsApiClient.str(existing, "role", "user");
 
                     Log.d(TAG, "Google user already registered — uid=" + uid + "  role=" + role);
                     saveSession(uid, name, role);
@@ -182,7 +164,6 @@ public class RegisterActivity extends AppCompatActivity {
                     });
 
                 } else {
-                   
                     Log.d(TAG, "Google user not found in DB — pre-filling registration form");
                     googleSignInClient.signOut();
 
@@ -196,7 +177,6 @@ public class RegisterActivity extends AppCompatActivity {
                                         .replace(" ", "_")
                                         .replaceAll("[^a-z0-9_]", ""));
 
-                       
                         googleAuthCompleted = true;
                         applyGoogleGate();
 
@@ -328,7 +308,7 @@ public class RegisterActivity extends AppCompatActivity {
         }
         if (address.isEmpty()) { binding.etAddress.setError("Required"); return; }
 
-        boolean isAdmin      = AppwriteService.isAdminEmail(email);
+        boolean isAdmin      = CloudConfig.isAdminEmail(email);
         final String fMobile = mobile;
 
         Log.d(TAG, "attemptRegistration — email=" + email + "  isAdmin=" + isAdmin);
@@ -336,97 +316,38 @@ public class RegisterActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                Databases db    = AppwriteService.getDatabases();
-                String checkCol = isAdmin
-                        ? AppwriteService.COL_ADMINS
-                        : AppwriteService.COL_USERS;
-
-               
-                List<? extends Document<?>> existingDocs =
-                        AppwriteHelper.findUserByField(db, checkCol, "email", email)
-                                .getDocuments();
-
-                if (!existingDocs.isEmpty()) {
-                    Log.d(TAG, "Email already registered — restoring session");
-                    Document<?> doc = existingDocs.get(0);
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> existingData =
-                            (Map<String, Object>) doc.getData();
-                    String uid  = doc.getId();
-                    String nm   = existingData.get("name") != null
-                            ? existingData.get("name").toString() : name;
-                    String role = isAdmin ? "admin" : "user";
+                JsonObject existing = AwsApiClient.findUserByEmail(email);
+                if (existing != null) {
+                    String uid  = AwsApiClient.str(existing, "userId", "");
+                    String nm   = AwsApiClient.str(existing, "name", name);
+                    String role = isAdmin ? "admin" : AwsApiClient.str(existing, "role", "user");
 
                     saveSession(uid, nm, role);
-                    final String finalRole = role;
-                    final String finalName = nm;
                     runOnUiThread(() -> {
                         setLoading(false);
                         Toast.makeText(this,
-                                "Already registered! Logging you in as " + finalName,
+                                "Already registered! Logging you in as " + nm,
                                 Toast.LENGTH_SHORT).show();
-                        navigateTo(finalRole);
+                        navigateTo(role);
                     });
                     return;
                 }
-
-               
-                if (!isAdmin && !AppwriteHelper
-                        .findUserByField(db, AppwriteService.COL_USERS, "username", username)
-                        .getDocuments().isEmpty()) {
-                    Log.w(TAG, "Username already taken: " + username);
-                    runOnUiThread(() -> {
-                        setLoading(false);
-                        binding.etUsername.setError("Username already taken");
-                    });
-                    return;
-                }
-
-               
-                boolean authAlreadyExists = false;
-                try {
-                    Log.d(TAG, "Calling createAccountAndSignIn for email=" + email);
-                    AppwriteService.createAccountAndSignIn(email, password, name);
-                    Log.d(TAG, "createAccountAndSignIn completed");
-                } catch (AppwriteException ae) {
-                    Log.w(TAG, "AppwriteException during account creation: code="
-                            + ae.getCode() + "  msg=" + ae.getMessage());
-                    if (ae.getCode() == 409
-                            || (ae.getMessage() != null
-                            && ae.getMessage().toLowerCase().contains("already"))) {
-                        authAlreadyExists = true;
-                        Log.w(TAG, "Auth account already exists — attempting session only");
-                        try {
-                            AppwriteService.createSessionSync(email, password);
-                            Log.d(TAG, "Session created for existing auth account");
-                        } catch (Exception sessionEx) {
-                            Log.w(TAG, "Session create failed (non-fatal): "
-                                    + sessionEx.getMessage());
-                        }
-                    } else {
-                        throw ae;
-                    }
-                }
-
-               
-                String hashed = hashPassword(password);
-                String userId = UUID.randomUUID().toString()
-                        .replace("-", "").substring(0, 20);
 
                 Map<String, Object> data = new HashMap<>();
                 data.put("name",     name);
                 data.put("username", username);
                 data.put("mobile",   fMobile);
+                data.put("phone",    fMobile);
                 data.put("email",    email);
-                data.put("password", hashed);
+                data.put("password", password);
                 data.put("address",  address);
+                data.put("location", address);
+                data.put("role",     isAdmin ? "admin" : "user");
 
-                Log.d(TAG, "Saving DB document to collection=" + checkCol + "  userId=" + userId);
-                AppwriteHelper.createDocument(
-                        db, AppwriteService.DB_ID, checkCol, userId, data);
-                Log.d(TAG, "DB document saved successfully");
+                JsonObject res = AwsApiClient.register(data);
+                JsonObject createdUser = AwsApiClient.obj(res, "user");
+                String userId = AwsApiClient.str(createdUser, "userId", "");
 
-               
                 if (isAdmin) {
                     saveSession(userId, name, "admin");
                     runOnUiThread(() -> {
@@ -437,17 +358,13 @@ public class RegisterActivity extends AppCompatActivity {
                         navigateTo("admin");
                     });
                 } else {
+                    saveSession(userId, name, "user");
                     runOnUiThread(() -> {
                         setLoading(false);
                         Toast.makeText(this,
-                                "Account created! Please log in.",
-                                Toast.LENGTH_LONG).show();
-                        Intent i = new Intent(this, LoginActivity.class);
-                        i.putExtra("explicit_login", true);
-                        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                                | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                        startActivity(i);
-                        finish();
+                                "Account created! Welcome, " + name + "!",
+                                Toast.LENGTH_SHORT).show();
+                        navigateTo("user");
                     });
                 }
 
@@ -455,10 +372,12 @@ public class RegisterActivity extends AppCompatActivity {
                 Log.e(TAG, "Registration failed", e);
                 runOnUiThread(() -> {
                     setLoading(false);
-                    Toast.makeText(this,
-                            "Failed: " + (e.getMessage() != null
-                                    ? e.getMessage() : "Unknown error"),
-                            Toast.LENGTH_LONG).show();
+                    String msg = e.getMessage() != null ? e.getMessage() : "Unknown error";
+                    if (msg.toLowerCase().contains("username")) {
+                        binding.etUsername.setError(msg);
+                    } else {
+                        Toast.makeText(this, "Failed: " + msg, Toast.LENGTH_LONG).show();
+                    }
                 });
             }
         }).start();
@@ -480,19 +399,6 @@ public class RegisterActivity extends AppCompatActivity {
                 .putString(KEY_NAME, name)
                 .putString(KEY_ROLE, role)
                 .apply();
-    }
-
-    private String hashPassword(String plainText) throws Exception {
-        byte[] saltBytes = new byte[16];
-        new SecureRandom().nextBytes(saltBytes);
-        String salt = Base64.encodeToString(saltBytes, Base64.NO_WRAP);
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        digest.update(salt.getBytes());
-        byte[] hashBytes = digest.digest(plainText.getBytes());
-        StringBuilder hex = new StringBuilder();
-        for (byte b : hashBytes)
-            hex.append(String.format(Locale.ROOT, "%02x", b));
-        return salt + "$" + hex;
     }
 
     private void setLoading(boolean loading) {

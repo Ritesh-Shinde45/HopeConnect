@@ -17,13 +17,11 @@ import androidx.annotation.Nullable;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.gson.JsonObject;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import io.appwrite.services.Databases;
-import io.appwrite.services.Storage;
 
 public class AdminReportDetailSheet extends BottomSheetDialogFragment {
 
@@ -96,15 +94,7 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
         ImageView ivPhoto = v.findViewById(R.id.iv_detail_photo);
 
         if (!photoId.isEmpty()) {
-            String url = photoId.startsWith("http")
-                    ? photoId
-                    : AppwriteService.ENDPOINT
-                    + "/storage/buckets/"
-                    + AppwriteService.REPORT_BUCKET_ID
-                    + "/files/"
-                    + photoId
-                    + "/view?project="
-                    + AppwriteService.PROJECT_ID;
+            String url = AwsApiClient.resolveMediaUrl(photoId);
 
             Glide.with(this)
                     .load(url)
@@ -152,53 +142,23 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
     private void loadFirstReportPhoto(String reportId, ImageView ivPhoto) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                io.appwrite.models.Document<?> doc = AppwriteHelper.getDocument(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS, reportId);
+                JsonObject data = AwsApiClient.getCase(reportId);
+                List<String> urls = AwsApiClient.strList(data, "photoUrls");
+                String url = !urls.isEmpty()
+                        ? urls.get(0)
+                        : AwsApiClient.resolveMediaUrl(AwsApiClient.str(data, "photoUrl", ""));
 
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-
-                String firstFileId = "";
-
-                Object photosObj = data.get("photoUrls");
-                if (photosObj instanceof List<?>) {
-                    for (Object urlObj : (List<?>) photosObj) {
-                        if (urlObj == null) continue;
-                        String fileId = extractFileIdFromUrl(urlObj.toString());
-                        if (!fileId.isEmpty()) {
-                            firstFileId = fileId;
-                            break;
-                        }
-                    }
-                }
-
-                if (firstFileId.isEmpty()) {
-                    firstFileId = strVal(data, "photoFileId");
-                }
-
-                if (firstFileId.isEmpty()) return;
-
-                final String finalFileId = firstFileId;
-                final String url = AppwriteService.ENDPOINT
-                        + "/storage/buckets/"
-                        + AppwriteService.REPORT_BUCKET_ID
-                        + "/files/"
-                        + finalFileId
-                        + "/view?project="
-                        + AppwriteService.PROJECT_ID;
-
-                if (!isAdded() || getActivity() == null) return;
+                if (url.isEmpty() || !isAdded() || getActivity() == null) return;
+                final String finalUrl = url;
                 getActivity().runOnUiThread(() -> {
                     if (!isAdded() || getView() == null) return;
                     Glide.with(this)
-                            .load(url)
+                            .load(finalUrl)
                             .diskCacheStrategy(DiskCacheStrategy.ALL)
                             .placeholder(R.drawable.person_placeholder)
                             .error(R.drawable.person_placeholder)
                             .into(ivPhoto);
                 });
-
             } catch (Exception e) {
                 Log.w(TAG, "loadFirstReportPhoto: " + e.getMessage());
             }
@@ -210,16 +170,11 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
                                      ImageView ivPhoto) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                io.appwrite.models.Document<?> doc = AppwriteHelper.getDocument(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_USERS, userId);
-
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-
-                String name         = strVal(data, "name");
-                String username     = strVal(data, "username");
-                String photoFileId  = strVal(data, "photoId");
+                JsonObject data = AwsApiClient.getUser(userId);
+                String name     = AwsApiClient.str(data, "name", "");
+                String username = AwsApiClient.str(data, "username", "");
+                String photoUrl = AwsApiClient.resolveMediaUrl(
+                        AwsApiClient.str(data, "profilePhotoUrl", AwsApiClient.str(data, "photoId", "")));
 
                 String displayName = !name.isEmpty() ? name
                         : (!username.isEmpty() ? "@" + username : "Unknown");
@@ -229,17 +184,9 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
                     if (!isAdded() || getView() == null) return;
                     tvName.setText(displayName);
 
-                    if (!photoFileId.isEmpty()) {
-                        String url = AppwriteService.ENDPOINT
-                                + "/storage/buckets/"
-                                + AppwriteService.USERS_BUCKET_ID
-                                + "/files/"
-                                + photoFileId
-                                + "/view?project="
-                                + AppwriteService.PROJECT_ID;
-
+                    if (!photoUrl.isEmpty()) {
                         Glide.with(this)
-                                .load(url)
+                                .load(photoUrl)
                                 .circleCrop()
                                 .placeholder(R.drawable.person_placeholder)
                                 .error(R.drawable.person_placeholder)
@@ -288,40 +235,17 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
 
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                java.util.List<? extends io.appwrite.models.Document<?>> chats =
-                        AppwriteHelper.getUserChats(db, finalMyId).getDocuments();
+                Map<String, Object> chatData = new HashMap<>();
+                chatData.put("participant1",     finalMyId);
+                chatData.put("participant2",     reporterUserId);
+                chatData.put("participant1Name", prefs.getString("logged_in_name", "Admin"));
+                chatData.put("participant2Name", reporterName);
+                chatData.put("participants",     java.util.Arrays.asList(finalMyId, reporterUserId));
+                chatData.put("lastMessage",      "Admin inquiry");
+                chatData.put("lastMessageTime",  "");
+                JsonObject created = AwsApiClient.createOrGetChat(chatData);
+                String finalChatId = AwsApiClient.str(created, "chatId", "");
 
-                String chatId = null;
-                for (io.appwrite.models.Document<?> c : chats) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> cd = (Map<String, Object>) c.getData();
-                    String p1 = strVal(cd, "participant1");
-                    String p2 = strVal(cd, "participant2");
-                    if ((p1.equals(finalMyId) && p2.equals(reporterUserId))
-                            || (p1.equals(reporterUserId) && p2.equals(finalMyId))) {
-                        chatId = c.getId();
-                        break;
-                    }
-                }
-
-                if (chatId == null) {
-                    chatId = java.util.UUID.randomUUID().toString()
-                            .replace("-", "").substring(0, 20);
-                    Map<String, Object> chatData = new HashMap<>();
-                    chatData.put("participant1",     finalMyId);
-                    chatData.put("participant2",     reporterUserId);
-                    chatData.put("participant1Name",
-                            prefs.getString("logged_in_name", "Admin"));
-                    chatData.put("participant2Name", reporterName);
-                    chatData.put("participants",     finalMyId + "," + reporterUserId);
-                    chatData.put("lastMessage",      "Admin inquiry");
-                    chatData.put("lastMessageTime",  "");
-                    AppwriteHelper.createDocument(db, AppwriteService.DB_ID,
-                            AppwriteService.COL_CHATS, chatId, chatData);
-                }
-
-                final String finalChatId = chatId;
                 if (getActivity() != null)
                     getActivity().runOnUiThread(() -> {
                         Intent i = new Intent(getActivity(), ChatRoomActivity.class);
@@ -346,12 +270,9 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
     private void updateAndDismiss(String docId, String newStatus) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
                 Map<String, Object> update = new HashMap<>();
                 update.put("status", newStatus);
-                AppwriteHelper.updateDocument(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS,
-                        docId, update);
+                AwsApiClient.updateCase(docId, update);
                 if (getActivity() == null) return;
                 getActivity().runOnUiThread(() -> {
                     Toast.makeText(getContext(),
@@ -383,43 +304,17 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
     private void performDelete(String docId) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                Storage   st = AppwriteService.getStorage();
-
-                io.appwrite.models.Document<?> doc = AppwriteHelper.getDocument(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS, docId);
-
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-
-                Object photosObj = data.get("photoUrls");
-                if (photosObj instanceof List<?>) {
-                    for (Object urlObj : (List<?>) photosObj) {
-                        if (urlObj == null) continue;
-                        String fileId = extractFileIdFromUrl(urlObj.toString());
-                        if (!fileId.isEmpty()) {
-                            try {
-                                AppwriteHelper.deleteFile(
-                                        st, AppwriteService.REPORT_BUCKET_ID, fileId);
-                            } catch (Exception fe) {
-                                Log.w(TAG, "Could not delete file " + fileId
-                                        + ": " + fe.getMessage());
-                            }
+                try {
+                    JsonObject doc = AwsApiClient.getCase(docId);
+                    for (String url : AwsApiClient.strList(doc, "photoUrls")) {
+                        String key = extractS3Key(url);
+                        if (!key.isEmpty()) {
+                            AwsApiClient.delete("/media/object?key=" + AwsApiClient.enc(key));
                         }
                     }
-                }
+                } catch (Exception ignored) {}
 
-                String singlePhotoId = requireArguments().getString(ARG_PHOTO, "");
-                if (!singlePhotoId.isEmpty()) {
-                    try {
-                        AppwriteHelper.deleteFile(
-                                st, AppwriteService.REPORT_BUCKET_ID, singlePhotoId);
-                    } catch (Exception ignored) {}
-                }
-
-                AppwriteHelper.deleteDocument(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS, docId);
-
+                AwsApiClient.deleteCase(docId);
                 ReportModelCache.remove(docId);
 
                 if (getActivity() == null) return;
@@ -439,6 +334,19 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
                                     Toast.LENGTH_LONG).show());
             }
         }).start();
+    }
+
+    private static String extractS3Key(String url) {
+        try {
+            int idx = url.indexOf("key=");
+            if (idx < 0) return "";
+            String raw = url.substring(idx + 4);
+            int amp = raw.indexOf('&');
+            if (amp >= 0) raw = raw.substring(0, amp);
+            return java.net.URLDecoder.decode(raw, "UTF-8");
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private static String extractFileIdFromUrl(String url) {

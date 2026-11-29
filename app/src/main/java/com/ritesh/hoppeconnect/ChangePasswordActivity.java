@@ -2,23 +2,12 @@ package com.ritesh.hoppeconnect;
 
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.util.Base64;
 import android.util.Log;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.ritesh.hoppeconnect.databinding.ActivityChangePasswordBinding;
-
-import java.security.MessageDigest;
-import java.security.SecureRandom;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-
-import io.appwrite.exceptions.AppwriteException;
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
 
 public class ChangePasswordActivity extends AppCompatActivity {
 
@@ -33,8 +22,6 @@ public class ChangePasswordActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityChangePasswordBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-
-        AppwriteService.init(this);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         currentUserId = prefs.getString("logged_in_user_id", null);
@@ -72,81 +59,26 @@ public class ChangePasswordActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-
-               
-                Document<?> doc = AppwriteHelper.getDocument(
-                        db,
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_USERS,
-                        currentUserId
-                );
-
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-                String storedHash = (String) data.get("password");
-
-                if (!verifyPassword(curPwd, storedHash)) {
-                    runOnUiThread(() -> {
-                        setLoading(false);
-                        binding.etCurrentPassword.setError("Current password is incorrect");
-                    });
-                    return;
-                }
-
-                String newHash = hashPassword(newPwd);
-                Map<String, Object> update = new HashMap<>();
-                update.put("password", newHash);
-
-                AppwriteHelper.updateDocument(
-                        db,
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_USERS,
-                        currentUserId,
-                        update
-                );
+                AwsApiClient.changePassword(currentUserId, curPwd, newPwd);
 
                 runOnUiThread(() -> {
                     setLoading(false);
                     Toast.makeText(this, "Password changed!", Toast.LENGTH_SHORT).show();
                     finish();
                 });
-
-            } catch (AppwriteException e) {
-                runOnUiThread(() -> { setLoading(false);
-                    Log.e(TAG, "Appwrite: " + e.getMessage(), e);
-                    Toast.makeText(this, "Failed: " + e.getMessage(), Toast.LENGTH_LONG).show(); });
             } catch (Exception e) {
-                runOnUiThread(() -> { setLoading(false);
+                runOnUiThread(() -> {
+                    setLoading(false);
                     Log.e(TAG, "Error", e);
-                    Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show(); });
+                    String msg = e.getMessage() != null ? e.getMessage() : "Error";
+                    if (msg.toLowerCase().contains("incorrect")) {
+                        binding.etCurrentPassword.setError(msg);
+                    } else {
+                        Toast.makeText(this, "Failed: " + msg, Toast.LENGTH_LONG).show();
+                    }
+                });
             }
         }).start();
-    }
-
-    private boolean verifyPassword(String plain, String stored) {
-        if (stored == null || !stored.contains("$")) return false;
-        try {
-            String[] p  = stored.split("\\$", 2);
-            MessageDigest d = MessageDigest.getInstance("SHA-256");
-            d.update(p[0].getBytes());
-            byte[] hb = d.digest(plain.getBytes());
-            StringBuilder hex = new StringBuilder();
-            for (byte b : hb) hex.append(String.format(Locale.ROOT, "%02x", b));
-            return hex.toString().equals(p[1]);
-        } catch (Exception e) { return false; }
-    }
-
-    private String hashPassword(String plain) throws Exception {
-        byte[] saltBytes = new byte[16];
-        new SecureRandom().nextBytes(saltBytes);
-        String salt = Base64.encodeToString(saltBytes, Base64.NO_WRAP);
-        MessageDigest d = MessageDigest.getInstance("SHA-256");
-        d.update(salt.getBytes());
-        byte[] hb = d.digest(plain.getBytes());
-        StringBuilder hex = new StringBuilder();
-        for (byte b : hb) hex.append(String.format(Locale.ROOT, "%02x", b));
-        return salt + "$" + hex;
     }
 
     private int getPasswordScore(String pwd) {

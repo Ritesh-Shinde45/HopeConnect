@@ -8,6 +8,5 @@ public class MyApplication extends Application {
         super.onCreate();
         ThemeHelper.applySavedTheme(this);
         LocaleHelper.applySavedLocale(this);
-        AppwriteService.INSTANCE.init(this);
     }
 }

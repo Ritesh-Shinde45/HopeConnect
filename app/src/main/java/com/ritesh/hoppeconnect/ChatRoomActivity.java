@@ -42,6 +42,8 @@ import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.ritesh.hoppeconnect.databinding.ActivityChatRoomBinding;
 
+import com.google.gson.JsonObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -54,21 +56,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
-import io.appwrite.services.Storage;
-
 public class ChatRoomActivity extends AppCompatActivity {
 
-    private static final String TAG = "ChatRoomActivity";
+    private static final String TAG   = "ChatRoomActivity";
+    private static final String PREFS = "hoppe_prefs";
 
     public static final int TYPE_TEXT     = 0;
     public static final int TYPE_IMAGE    = 1;
     public static final int TYPE_FILE     = 2;
     public static final int TYPE_LOCATION = 3;
-
-    private static final String BUCKET_ID = AppwriteService.CHAT_BUCKET_ID;
-    private static final String PREFS     = "hoppe_prefs";
 
     private ActivityChatRoomBinding binding;
     private MessageAdapter adapter;
@@ -119,7 +115,6 @@ public class ChatRoomActivity extends AppCompatActivity {
         binding = ActivityChatRoomBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        AppwriteService.init(getApplicationContext());
         fusedLocation = LocationServices.getFusedLocationProviderClient(this);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -155,24 +150,20 @@ public class ChatRoomActivity extends AppCompatActivity {
         if (otherUserId == null || otherUserId.isEmpty()) return;
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                Document<?> doc = AppwriteHelper.getDocument(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_USERS, otherUserId);
+                JsonObject data = AwsApiClient.getUser(otherUserId);
 
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-
-                String name     = strVal(data, "name");
-                String username = strVal(data, "username");
-                String photoId  = strVal(data, "photoId");
+                String name     = AwsApiClient.str(data, "name", "");
+                String username = AwsApiClient.str(data, "username", "");
+                String photoUrl = AwsApiClient.resolveMediaUrl(
+                        AwsApiClient.str(data, "profilePhotoUrl", AwsApiClient.str(data, "photoId", "")));
                 if (name.isEmpty()) name = username.isEmpty() ? "User" : username;
 
-                final String fn = name, fu = username, fp = photoId;
+                final String fn = name, fu = username, fPhotoUrl = photoUrl;
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
                     binding.tvOtherName.setText(fn);
                     binding.tvOtherUsername.setText(fu.isEmpty() ? "tap to view info" : "@" + fu);
-                    if (!fp.isEmpty()) {
+                    if (!fPhotoUrl.isEmpty()) {
                         binding.ivAvatar.setVisibility(View.VISIBLE);
                         binding.tvAvatar.setVisibility(View.GONE);
                         RelativeLayout.LayoutParams p =
@@ -180,10 +171,7 @@ public class ChatRoomActivity extends AppCompatActivity {
                         p.removeRule(RelativeLayout.END_OF);
                         p.addRule(RelativeLayout.END_OF, R.id.ivAvatar);
                         binding.nameBlock.setLayoutParams(p);
-                        String photoUrl = AppwriteService.ENDPOINT
-                                + "/storage/buckets/" + AppwriteService.USERS_BUCKET_ID
-                                + "/files/" + fp + "/view?project=" + AppwriteService.PROJECT_ID;
-                        Glide.with(this).load(photoUrl)
+                        Glide.with(this).load(fPhotoUrl)
                                 .placeholder(R.drawable.person_placeholder)
                                 .error(R.drawable.person_placeholder)
                                 .circleCrop().into(binding.ivAvatar);
@@ -314,13 +302,14 @@ public class ChatRoomActivity extends AppCompatActivity {
     }
 
     private void buildAndSendMessage(int type, String text, String fileUrl, String fileName) {
-        final String msgId   = generateAppwriteId();
+        final String msgId   = UUID.randomUUID().toString().replace("-", "").substring(0, 20);
         final String timeStr = new SimpleDateFormat("hh:mm a", Locale.ROOT).format(new Date());
         final String safeText     = text     != null ? text     : "";
         final String safeFileUrl  = fileUrl  != null ? fileUrl  : "";
         final String safeFileName = fileName != null ? fileName : "";
 
         Map<String, Object> msgData = new HashMap<>();
+        msgData.put("messageId",  msgId);
         msgData.put("chatId",     chatId);
         msgData.put("senderId",   myUserId);
         msgData.put("senderName", myName);
@@ -329,7 +318,7 @@ public class ChatRoomActivity extends AppCompatActivity {
         msgData.put("timestamp",  String.valueOf(System.currentTimeMillis()));
         msgData.put("timeStr",    timeStr);
         msgData.put("read",       false);
-        msgData.put("delivered",  false);
+        msgData.put("delivered",  true);
         msgData.put("deletedFor", new ArrayList<String>());
 
         if (!safeFileUrl.isEmpty())  msgData.put("fileUrl",  safeFileUrl);
@@ -343,14 +332,7 @@ public class ChatRoomActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                AppwriteHelper.createDocument(db, AppwriteService.DB_ID,
-                        AppwriteService.COL_MSGS, msgId, msgData);
-
-                Map<String, Object> delivered = new HashMap<>();
-                delivered.put("delivered", true);
-                AppwriteHelper.updateDocument(db, AppwriteService.DB_ID,
-                        AppwriteService.COL_MSGS, msgId, delivered);
+                AwsApiClient.sendMessage(chatId, msgData);
 
                 String preview =
                         type == TYPE_TEXT     ? safeText     :
@@ -361,8 +343,7 @@ public class ChatRoomActivity extends AppCompatActivity {
                 Map<String, Object> chatUpdate = new HashMap<>();
                 chatUpdate.put("lastMessage",     preview);
                 chatUpdate.put("lastMessageTime", timeStr);
-                AppwriteHelper.updateDocument(db, AppwriteService.DB_ID,
-                        AppwriteService.COL_CHATS, chatId, chatUpdate);
+                AwsApiClient.updateChat(chatId, chatUpdate);
 
                 runOnUiThread(() -> {
                     for (int i = 0; i < messages.size(); i++) {
@@ -388,39 +369,33 @@ public class ChatRoomActivity extends AppCompatActivity {
     private void loadMessages() {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                List<? extends Document<?>> docs =
-                        AppwriteHelper.getChatMessages(db, chatId).getDocuments();
+                List<JsonObject> docs = AwsApiClient.listMessages(chatId);
 
                 List<Message> fresh = new ArrayList<>();
-                for (Document<?> doc : docs) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> d = (Map<String, Object>) doc.getData();
-
-                    List<String> deletedFor = new ArrayList<>();
-                    Object df = d.get("deletedFor");
-                    if (df instanceof List) {
-                        for (Object o : (List<?>) df) deletedFor.add(o.toString());
-                    }
-
+                for (JsonObject d : docs) {
+                    List<String> deletedFor = AwsApiClient.strList(d, "deletedFor");
                     if (deletedFor.contains(myUserId)) continue;
 
+                    String msgId = AwsApiClient.str(d, "messageId", "");
+                    String fileUrl = AwsApiClient.resolveMediaUrl(
+                            AwsApiClient.str(d, "fileUrl", AwsApiClient.str(d, "imageUrl", "")));
+
                     fresh.add(new Message(
-                            doc.getId(),
-                            strVal(d, "senderId"),
-                            strVal(d, "senderName"),
-                            d.get("type") != null ? parseInt(d.get("type").toString()) : 0,
-                            strVal(d, "text"),
-                            strVal(d, "fileUrl"),
-                            strVal(d, "fileName"),
-                            strVal(d, "timeStr"),
-                            Boolean.parseBoolean(strVal(d, "delivered")),
-                            Boolean.parseBoolean(strVal(d, "read")),
+                            msgId,
+                            AwsApiClient.str(d, "senderId", ""),
+                            AwsApiClient.str(d, "senderName", ""),
+                            AwsApiClient.intVal(d, "type"),
+                            AwsApiClient.str(d, "text", ""),
+                            fileUrl,
+                            AwsApiClient.str(d, "fileName", ""),
+                            AwsApiClient.str(d, "timeStr", ""),
+                            AwsApiClient.boolVal(d, "delivered"),
+                            AwsApiClient.boolVal(d, "read"),
                             deletedFor
                     ));
                 }
 
-                markIncomingAsRead(db, docs);
+                markIncomingAsRead(docs);
 
                 boolean changed = fresh.size() != messages.size();
                 if (!changed) {
@@ -450,18 +425,16 @@ public class ChatRoomActivity extends AppCompatActivity {
         }).start();
     }
 
-    private void markIncomingAsRead(Databases db, List<? extends Document<?>> docs) {
-        for (Document<?> doc : docs) {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> d = (Map<String, Object>) doc.getData();
-            String senderId = strVal(d, "senderId");
-            boolean alreadyRead = Boolean.parseBoolean(strVal(d, "read"));
-            if (!senderId.equals(myUserId) && !alreadyRead) {
+    private void markIncomingAsRead(List<JsonObject> docs) {
+        for (JsonObject d : docs) {
+            String msgId = AwsApiClient.str(d, "messageId", "");
+            String senderId = AwsApiClient.str(d, "senderId", "");
+            boolean alreadyRead = AwsApiClient.boolVal(d, "read");
+            if (!msgId.isEmpty() && !senderId.equals(myUserId) && !alreadyRead) {
                 try {
                     Map<String, Object> update = new HashMap<>();
                     update.put("read", true);
-                    AppwriteHelper.updateDocument(db, AppwriteService.DB_ID,
-                            AppwriteService.COL_MSGS, doc.getId(), update);
+                    AwsApiClient.patch("/messages/" + AwsApiClient.enc(msgId), update);
                 } catch (Exception ignored) {}
             }
         }
@@ -470,24 +443,12 @@ public class ChatRoomActivity extends AppCompatActivity {
     void deleteMessageForMe(Message msg, int position) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                @SuppressWarnings("unchecked")
-                Document<?> doc = AppwriteHelper.getDocument(db, AppwriteService.DB_ID,
-                        AppwriteService.COL_MSGS, msg.id);
-                @SuppressWarnings("unchecked")
-                Map<String, Object> d = (Map<String, Object>) doc.getData();
-
-                List<String> deletedFor = new ArrayList<>();
-                Object df = d.get("deletedFor");
-                if (df instanceof List) {
-                    for (Object o : (List<?>) df) deletedFor.add(o.toString());
-                }
+                List<String> deletedFor = new ArrayList<>(msg.deletedFor);
                 if (!deletedFor.contains(myUserId)) deletedFor.add(myUserId);
 
                 Map<String, Object> update = new HashMap<>();
                 update.put("deletedFor", deletedFor);
-                AppwriteHelper.updateDocument(db, AppwriteService.DB_ID,
-                        AppwriteService.COL_MSGS, msg.id, update);
+                AwsApiClient.patch("/messages/" + AwsApiClient.enc(msg.id), update);
 
                 runOnUiThread(() -> {
                     messages.remove(position);
@@ -506,15 +467,13 @@ public class ChatRoomActivity extends AppCompatActivity {
                 .setMessage("This message will be deleted for all participants.")
                 .setPositiveButton("Delete", (dialog, which) -> new Thread(() -> {
                     try {
-                        Databases db = AppwriteService.getDatabases();
                         Map<String, Object> update = new HashMap<>();
-                        update.put("text",      "This message was deleted");
-                        update.put("type",      TYPE_TEXT);
-                        update.put("fileUrl",   "");
-                        update.put("fileName",  "");
+                        update.put("text",       "This message was deleted");
+                        update.put("type",       TYPE_TEXT);
+                        update.put("fileUrl",    "");
+                        update.put("fileName",   "");
                         update.put("deletedAll", true);
-                        AppwriteHelper.updateDocument(db, AppwriteService.DB_ID,
-                                AppwriteService.COL_MSGS, msg.id, update);
+                        AwsApiClient.patch("/messages/" + AwsApiClient.enc(msg.id), update);
                         runOnUiThread(() -> {
                             messages.remove(position);
                             adapter.notifyItemRemoved(position);
@@ -529,19 +488,13 @@ public class ChatRoomActivity extends AppCompatActivity {
     }
 
     private String[] uploadFile(Uri uri) throws Exception {
-        String fileId   = generateAppwriteId();
         String mimeType = getContentResolver().getType(uri);
         if (mimeType == null) mimeType = "application/octet-stream";
         String fileName = getFileName(uri);
         byte[] bytes    = readBytes(uri);
-        Storage storage = AppwriteService.getStorage();
-        io.appwrite.models.File uploaded = AppwriteHelper.uploadFileBlocking(
-                storage, BUCKET_ID, fileId, bytes, fileName, mimeType);
-        String fileUrl = AppwriteService.ENDPOINT
-                + "/storage/buckets/" + BUCKET_ID
-                + "/files/" + uploaded.getId()
-                + "/view?project=" + AppwriteService.PROJECT_ID;
-        return new String[]{ fileUrl, fileName };
+        AwsStorageHelper.UploadResult uploaded =
+                AwsStorageHelper.uploadBytes(bytes, "chats", mimeType);
+        return new String[]{ uploaded.viewUrl, fileName };
     }
 
     private byte[] readBytes(Uri uri) throws IOException {
@@ -571,18 +524,6 @@ public class ChatRoomActivity extends AppCompatActivity {
             result = idx >= 0 ? path.substring(idx + 1) : path;
         }
         return result;
-    }
-
-    private static String generateAppwriteId() {
-        return UUID.randomUUID().toString().replace("-", "");
-    }
-
-    private static String strVal(Map<String, Object> m, String k) {
-        Object v = m.get(k); return v != null ? v.toString() : "";
-    }
-
-    private static int parseInt(String s) {
-        try { return Integer.parseInt(s); } catch (Exception e) { return 0; }
     }
 
     public static class Message {

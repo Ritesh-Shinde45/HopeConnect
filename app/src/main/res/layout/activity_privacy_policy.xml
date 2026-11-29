@@ -112,7 +112,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="5dp"
-                        android:text="We collect only what is necessary to provide the service:\n\n• Account Information — Name, email address, and password (hashed and stored securely via Appwrite Auth)\n\n• Missing Person Reports — Name, age, gender, last known location (GPS), photos, emergency contact numbers, and case description\n\n• Photos &amp; Documents — Images and FIR documents uploaded for report verification\n\n• Chat Messages — In-app messages between users, stored securely in Appwrite Database\n\n• Device Information — Basic device data for app stability and crash reporting\n\n• Usage Data — Activity logs used by admins for moderation and platform improvement"
+                        android:text="We collect only what is necessary to provide the service:\n\n• Account Information — Name, email address, and password (salted PBKDF2-SHA256 hashed and stored securely on AWS)\n\n• Missing Person Reports — Name, age, gender, last known location (GPS), photos, emergency contact numbers, and case description\n\n• Photos &amp; Documents — Images and FIR documents uploaded for report verification\n\n• Chat Messages — In-app messages between users, stored securely in AWS DynamoDB\n\n• Device Information — Basic device data for app stability and crash reporting\n\n• Usage Data — Activity logs used by admins for moderation and platform improvement"
                         android:textColor="#424242"
                         android:textSize="15sp" />
                 </LinearLayout>
@@ -174,7 +174,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="5dp"
-                        android:text="Photos uploaded in reports are stored securely in Appwrite Storage and are visible only to registered users of the platform.\n\nFace matching is performed on-device using TensorFlow Lite (MobileFaceNet). Photos are not sent to any third-party server for this purpose.\n\nAll images are handled through Android FileProvider, which prevents direct URI exposure and ensures secure media sharing within the app."
+                        android:text="Photos uploaded in reports are stored securely in private AWS S3 storage and are visible only to authorized users of the platform.\n\nFace matching is performed on-device using TensorFlow Lite (MobileFaceNet) and optionally via Amazon Rekognition for authorised CCTV alerts.\n\nAll images are handled through Android FileProvider, which prevents direct URI exposure and ensures secure media sharing within the app."
                         android:textColor="#424242"
                         android:textSize="15sp" />
                 </LinearLayout>
@@ -205,7 +205,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="5dp"
-                        android:text="• All data is stored in Appwrite's managed cloud with encryption at rest and in transit\n\n• Passwords are hashed — never stored in plain text\n\n• Role-Based Access Control ensures only admins can access sensitive operations\n\n• No raw credentials or tokens are stored on your device\n\n• Admin and user screens are gated at both UI and backend level\n\n• HopeConnect contains zero advertising SDKs — your data is never sold to third parties"
+                        android:text="• All data is stored in AWS DynamoDB and S3 with encryption at rest and HTTPS in transit\n\n• Passwords are salted and hashed — never stored in plain text\n\n• Role-Based Access Control ensures only admins and verified officers can access sensitive operations\n\n• No raw credentials or tokens are stored on your device\n\n• Admin and user screens are gated at both UI and backend level\n\n• HopeConnect contains zero advertising SDKs — your data is never sold to third parties"
                         android:textColor="#424242"
                         android:textSize="15sp" />
                 </LinearLayout>

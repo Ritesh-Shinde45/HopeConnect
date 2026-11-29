@@ -26,12 +26,8 @@ import android.content.SharedPreferences;
 import android.util.Log;
 
 import com.bumptech.glide.Glide;
-
-import java.util.Map;
-
-import io.appwrite.models.Document;
-
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.gson.JsonObject;
 
 import de.hdodenhof.circleimageview.CircleImageView;
 
@@ -82,7 +78,6 @@ public class ExploreActivity extends AppCompatActivity {
 
         setNavyStatusBar();
 
-        AppwriteService.init(this);
         initViews();
         loadUserProfile();
         setupSearchForwarding();
@@ -167,25 +162,13 @@ public class ExploreActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                Document<?> doc = AppwriteHelper.getDocument(
-                        AppwriteService.getDatabases(),
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_USERS, userId);
+                JsonObject user = AwsApiClient.getUser(userId);
+                String status = AwsApiClient.str(user, "status", "active");
+                boolean blocked = AwsApiClient.boolVal(user, "isBlocked") || AwsApiClient.boolVal(user, "blocked");
 
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-                String status = data.get("status") != null
-                        ? data.get("status").toString() : "active";
-
-                if ("suspended".equals(status)) {
+                if ("suspended".equalsIgnoreCase(status) || blocked) {
                     runOnUiThread(() -> {
                         prefs.edit().clear().apply();
-                        new Thread(() -> {
-                            try {
-                                AppwriteHelper.deleteCurrentSession(
-                                        AppwriteService.getAccount());
-                            } catch (Exception ignored) {}
-                        }).start();
                         new androidx.appcompat.app.AlertDialog.Builder(this)
                                 .setTitle("Account Suspended")
                                 .setMessage("Your account has been suspended.")
@@ -214,25 +197,13 @@ public class ExploreActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                Document<?> doc = AppwriteHelper.getDocument(
-                        AppwriteService.getDatabases(),
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_USERS,
-                        userId);
-
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-                Object photoId = data.get("photoId");
+                JsonObject user = AwsApiClient.getUser(userId);
+                String url = AwsApiClient.resolveMediaUrl(
+                        AwsApiClient.str(user, "profilePhotoUrl", AwsApiClient.str(user, "photoId", "")));
 
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
-                    if (photoId != null && profileImage != null && !photoId.toString().isEmpty()) {
-                        String url = AppwriteService.ENDPOINT
-                                + "/storage/buckets/"
-                                + AppwriteService.USERS_BUCKET_ID
-                                + "/files/" + photoId
-                                + "/view?project=" + AppwriteService.PROJECT_ID;
-
+                    if (!url.isEmpty() && profileImage != null) {
                         Glide.with(ExploreActivity.this)
                                 .load(url)
                                 .placeholder(R.drawable.ic_person)

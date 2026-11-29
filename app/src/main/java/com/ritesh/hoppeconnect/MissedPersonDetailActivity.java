@@ -32,6 +32,8 @@ import com.google.android.material.appbar.CollapsingToolbarLayout;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.text.SimpleDateFormat;
+import com.google.gson.JsonObject;
+
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -39,9 +41,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-
-import io.appwrite.services.Databases;
-import io.appwrite.services.Storage;
 
 public class MissedPersonDetailActivity extends AppCompatActivity {
 
@@ -70,7 +69,6 @@ public class MissedPersonDetailActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_missed_person_detail);
 
-        AppwriteService.init(this);
         reportId = getIntent().getStringExtra(EXTRA_REPORT_ID);
 
         SharedPreferences prefs = getSharedPreferences("hoppe_prefs", MODE_PRIVATE);
@@ -274,14 +272,9 @@ public class MissedPersonDetailActivity extends AppCompatActivity {
     private void loadReporterName(String userId) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                io.appwrite.models.Document<?> doc = AppwriteHelper.getDocument(
-                        db, AppwriteService.DB_ID,
-                        AppwriteService.COL_USERS, userId);
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-                String name     = strVal(data, "name");
-                String username = strVal(data, "username");
+                JsonObject user = AwsApiClient.getUser(userId);
+                String name     = AwsApiClient.str(user, "name", "");
+                String username = AwsApiClient.str(user, "username", "");
                 String display  = !name.isEmpty() ? name
                         : (!username.isEmpty() ? "@" + username : "Unknown");
                 runOnUiThread(() -> {
@@ -440,15 +433,10 @@ public class MissedPersonDetailActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                io.appwrite.models.Document<?> myDoc = AppwriteHelper.getDocument(
-                        db, AppwriteService.DB_ID,
-                        AppwriteService.COL_USERS, myUserId);
-                @SuppressWarnings("unchecked")
-                Map<String, Object> myData = (Map<String, Object>) myDoc.getData();
-                String myName     = strVal(myData, "name");
-                String myUsername = strVal(myData, "username");
-                String myPhone    = strVal(myData, "mobile");
+                JsonObject myData = AwsApiClient.getUser(myUserId);
+                String myName     = AwsApiClient.str(myData, "name", "User");
+                String myUsername = AwsApiClient.str(myData, "username", "");
+                String myPhone    = AwsApiClient.str(myData, "mobile", AwsApiClient.str(myData, "phone", ""));
 
                 runOnUiThread(() ->
                         showLocationInputDialog(model, myName, myUsername, myPhone));
@@ -496,6 +484,7 @@ public class MissedPersonDetailActivity extends AppCompatActivity {
                 Locale.getDefault()).format(new Date());
 
         Map<String, Object> sightingData = new HashMap<>();
+        sightingData.put("sightingId",      sightingId);
         sightingData.put("reportId",        model.id);
         sightingData.put("reporterUserId",  uploaderUserId);
         sightingData.put("watcherUserId",   myUserId);
@@ -505,41 +494,32 @@ public class MissedPersonDetailActivity extends AppCompatActivity {
         sightingData.put("watcherPhone",    watcherPhone);
         sightingData.put("reportName",      nz(model.name, "Unknown"));
         sightingData.put("status",          "pending");
-        sightingData.put("createdAt",       timestamp);
+        sightingData.put("sentAt",          timestamp);
 
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                AppwriteHelper.createDocument(
-                        db, AppwriteService.DB_ID,
-                        AppwriteService.COL_SIGHTINGS,
-                        sightingId, sightingData);
+                AwsApiClient.createSighting(sightingData);
 
-                String notifId = UUID.randomUUID().toString()
-                        .replace("-", "").substring(0, 20);
                 Map<String, Object> notifData = new HashMap<>();
-                notifData.put("userId",         uploaderUserId);
-                notifData.put("type",           "sighting");
-                notifData.put("title",          "👀 Someone saw "
-                        + nz(model.name, "the person"));
-                notifData.put("message",        watcherName
+                notifData.put("userId",          uploaderUserId);
+                notifData.put("type",            "sighting");
+                notifData.put("title",           "👀 Someone saw " + nz(model.name, "the person"));
+                notifData.put("message",         watcherName
                         + " (@" + watcherUsername + ") saw them at: "
                         + location + ". Phone: " + watcherPhone);
-                notifData.put("sightingId",     sightingId);
-                notifData.put("reportId",       model.id);
-                notifData.put("watcherUserId",  myUserId);
-                notifData.put("watcherName",    watcherName);
-                notifData.put("watcherUsername",watcherUsername);
-                notifData.put("watcherPhone",   watcherPhone);
-                notifData.put("watcherLocation",location);
-                notifData.put("reportName",     nz(model.name, "Unknown"));
-                notifData.put("sentAt",         timestamp);
-                notifData.put("isRead",         false);
-                notifData.put("resolved",       false);
+                notifData.put("sightingId",      sightingId);
+                notifData.put("reportId",        model.id);
+                notifData.put("watcherUserId",   myUserId);
+                notifData.put("watcherName",     watcherName);
+                notifData.put("watcherUsername", watcherUsername);
+                notifData.put("watcherPhone",    watcherPhone);
+                notifData.put("watcherLocation", location);
+                notifData.put("reportName",      nz(model.name, "Unknown"));
+                notifData.put("sentAt",          timestamp);
+                notifData.put("isRead",          false);
+                notifData.put("resolved",        false);
 
-                AppwriteHelper.createDocument(
-                        db, AppwriteService.DB_ID,
-                        "notifications", notifId, notifData);
+                AwsApiClient.createNotification(notifData);
 
                 runOnUiThread(() ->
                         Toast.makeText(this,
@@ -570,18 +550,13 @@ public class MissedPersonDetailActivity extends AppCompatActivity {
     private void deleteReportFull(ReportModel model) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                Storage st = AppwriteService.getStorage();
-
                 if (model.photoUrls != null) {
                     for (String url : model.photoUrls) {
                         if (url == null || url.isEmpty()) continue;
-                        String fileId = extractFileIdFromUrl(url);
-                        if (!fileId.isEmpty()) {
+                        String s3Key = extractS3KeyFromUrl(url);
+                        if (!s3Key.isEmpty()) {
                             try {
-                                AppwriteHelper.deleteFile(
-                                        st, AppwriteService.REPORT_BUCKET_ID, fileId);
-                                Log.d(TAG, "Deleted file: " + fileId);
+                                AwsApiClient.delete("/media/object?key=" + AwsApiClient.enc(s3Key));
                             } catch (Exception fe) {
                                 Log.w(TAG, "File delete skipped: " + fe.getMessage());
                             }
@@ -589,9 +564,7 @@ public class MissedPersonDetailActivity extends AppCompatActivity {
                     }
                 }
 
-                AppwriteHelper.deleteDocument(
-                        db, AppwriteService.DB_ID,
-                        AppwriteService.COL_REPORTS, model.id);
+                AwsApiClient.deleteCase(model.id);
                 ReportModelCache.remove(model.id);
 
                 runOnUiThread(() -> {
@@ -608,13 +581,14 @@ public class MissedPersonDetailActivity extends AppCompatActivity {
         }).start();
     }
 
-    private static String extractFileIdFromUrl(String url) {
+    private static String extractS3KeyFromUrl(String url) {
         try {
-            int idx = url.indexOf("/files/");
+            int idx = url.indexOf("key=");
             if (idx < 0) return "";
-            String after = url.substring(idx + 7);
-            int slash = after.indexOf('/');
-            return slash > 0 ? after.substring(0, slash) : after;
+            String raw = url.substring(idx + 4);
+            int amp = raw.indexOf('&');
+            if (amp >= 0) raw = raw.substring(0, amp);
+            return java.net.URLDecoder.decode(raw, "UTF-8");
         } catch (Exception e) {
             return "";
         }
@@ -626,53 +600,25 @@ public class MissedPersonDetailActivity extends AppCompatActivity {
         Toast.makeText(this, "Opening chat…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-
                 String resolvedName = otherName;
                 try {
-                    io.appwrite.models.Document<?> doc = AppwriteHelper.getDocument(
-                            db, AppwriteService.DB_ID,
-                            AppwriteService.COL_USERS, otherUid);
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> d = (Map<String, Object>) doc.getData();
-                    String n = strVal(d, "name");
+                    JsonObject d = AwsApiClient.getUser(otherUid);
+                    String n = AwsApiClient.str(d, "name", "");
                     if (!n.isEmpty()) resolvedName = n;
                 } catch (Exception ignored) {}
 
-                List<? extends io.appwrite.models.Document<?>> chats =
-                        AppwriteHelper.getUserChats(db, myUid).getDocuments();
+                SharedPreferences prefs = getSharedPreferences("hoppe_prefs", MODE_PRIVATE);
+                Map<String, Object> chatData = new HashMap<>();
+                chatData.put("participant1",     myUid);
+                chatData.put("participant2",     otherUid);
+                chatData.put("participant1Name", prefs.getString("logged_in_name", "User"));
+                chatData.put("participant2Name", resolvedName);
+                chatData.put("participants",     java.util.Arrays.asList(myUid, otherUid));
+                chatData.put("lastMessage",      "Re: Missing – " + reportName);
+                chatData.put("lastMessageTime",  "");
 
-                String chatId = null;
-                for (io.appwrite.models.Document<?> c : chats) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> cd = (Map<String, Object>) c.getData();
-                    String p1 = strVal(cd, "participant1");
-                    String p2 = strVal(cd, "participant2");
-                    if ((p1.equals(myUid) && p2.equals(otherUid))
-                            || (p1.equals(otherUid) && p2.equals(myUid))) {
-                        chatId = c.getId();
-                        break;
-                    }
-                }
-
-                if (chatId == null) {
-                    chatId = UUID.randomUUID().toString()
-                            .replace("-", "").substring(0, 20);
-                    SharedPreferences prefs =
-                            getSharedPreferences("hoppe_prefs", MODE_PRIVATE);
-                    Map<String, Object> chatData = new HashMap<>();
-                    chatData.put("participant1",     myUid);
-                    chatData.put("participant2",     otherUid);
-                    chatData.put("participant1Name",
-                            prefs.getString("logged_in_name", "User"));
-                    chatData.put("participant2Name", resolvedName);
-                    chatData.put("participants",     myUid + "," + otherUid);
-                    chatData.put("lastMessage",      "Re: Missing – " + reportName);
-                    chatData.put("lastMessageTime",  "");
-                    AppwriteHelper.createDocument(
-                            db, AppwriteService.DB_ID,
-                            AppwriteService.COL_CHATS, chatId, chatData);
-                }
+                JsonObject created = AwsApiClient.createOrGetChat(chatData);
+                String chatId = AwsApiClient.str(created, "chatId", "");
 
                 final String finalChatId = chatId;
                 final String finalName   = resolvedName;
@@ -956,20 +902,9 @@ public class MissedPersonDetailActivity extends AppCompatActivity {
     private void fetchReportFromDb(String id) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                io.appwrite.models.Document<Map<String, Object>> doc =
-                        AppwriteHelper.getDocument(
-                                db, AppwriteService.DB_ID,
-                                AppwriteService.COL_REPORTS, id);
-
-               
-                ReportModel rm = MissedFragment.parseDocument(
-                        doc.getId(), doc.getData(), doc.getCreatedAt());
-
-
-
+                JsonObject doc = AwsApiClient.getCase(id);
+                ReportModel rm = AwsApiClient.toReportModel(doc);
                 runOnUiThread(() -> bindData(rm));
-
             } catch (Exception e) {
                 Log.e(TAG, "Fetch error: " + e.getMessage(), e);
                 runOnUiThread(() -> {

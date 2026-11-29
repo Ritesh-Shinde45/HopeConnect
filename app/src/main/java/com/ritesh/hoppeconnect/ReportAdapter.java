@@ -208,69 +208,31 @@ public class ReportAdapter extends RecyclerView.Adapter<ReportAdapter.ViewHolder
                                        String reportName) {
         new Thread(() -> {
             try {
-                AppwriteService.init(ctx);
-
                 SharedPreferences prefs =
                         ctx.getSharedPreferences("hoppe_prefs", Context.MODE_PRIVATE);
                 String myName = prefs.getString("logged_in_name", "User");
 
-                io.appwrite.services.Databases db = AppwriteService.getDatabases();
-
-               
                 String reporterName = "Reporter";
                 try {
-                    io.appwrite.models.Document<?> reporterDoc =
-                            AppwriteHelper.getDocument(
-                                    db, AppwriteService.DB_ID,
-                                    AppwriteService.COL_USERS, reporterUserId);
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> rd =
-                            (Map<String, Object>) reporterDoc.getData();
-                    if (rd.get("name") != null)
-                        reporterName = rd.get("name").toString();
+                    com.google.gson.JsonObject reporterDoc = AwsApiClient.getUser(reporterUserId);
+                    String rn = AwsApiClient.str(reporterDoc, "name", "");
+                    if (!rn.isEmpty()) reporterName = rn;
                 } catch (Exception ignored) {}
 
-               
-                String chatId = null;
-                try {
-                    java.util.List<? extends io.appwrite.models.Document<?>> existing =
-                            AppwriteHelper.getUserChats(db, myUserId).getDocuments();
-                    for (io.appwrite.models.Document<?> c : existing) {
-                        @SuppressWarnings("unchecked")
-                        Map<String, Object> cd =
-                                (Map<String, Object>) c.getData();
-                        String p1 = cd.get("participant1") != null
-                                ? cd.get("participant1").toString() : "";
-                        String p2 = cd.get("participant2") != null
-                                ? cd.get("participant2").toString() : "";
-                        if ((p1.equals(myUserId) && p2.equals(reporterUserId)) ||
-                                (p1.equals(reporterUserId) && p2.equals(myUserId))) {
-                            chatId = c.getId();
-                            break;
-                        }
-                    }
-                } catch (Exception ignored) {}
+                Map<String, Object> chatData = new HashMap<>();
+                chatData.put("participant1",     myUserId);
+                chatData.put("participant2",     reporterUserId);
+                chatData.put("participant1Name", myName);
+                chatData.put("participant2Name", reporterName);
+                chatData.put("participants",     java.util.Arrays.asList(myUserId, reporterUserId));
+                chatData.put("lastMessage",
+                        "Re: Missing case - " + (reportName != null ? reportName : ""));
+                chatData.put("lastMessageTime", "");
 
-               
-                if (chatId == null) {
-                    chatId = UUID.randomUUID().toString()
-                            .replace("-", "").substring(0, 20);
-                    Map<String, Object> chatData = new HashMap<>();
-                    chatData.put("participant1",     myUserId);
-                    chatData.put("participant2",     reporterUserId);
-                    chatData.put("participant1Name", myName);
-                    chatData.put("participant2Name", reporterName);
-                    chatData.put("participants",     myUserId + "," + reporterUserId);
-                    chatData.put("lastMessage",
-                            "Re: Missing case - "
-                                    + (reportName != null ? reportName : ""));
-                    chatData.put("lastMessageTime", "");
-                    AppwriteHelper.createDocument(
-                            db, AppwriteService.DB_ID,
-                            AppwriteService.COL_CHATS, chatId, chatData);
-                }
+                com.google.gson.JsonObject created = AwsApiClient.createOrGetChat(chatData);
+                String chatId = AwsApiClient.str(created, "chatId", "");
 
-                final String finalChatId     = chatId;
+                final String finalChatId       = chatId;
                 final String finalReporterName = reporterName;
                 final String finalReporterId   = reporterUserId;
 

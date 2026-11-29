@@ -316,7 +316,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
                                 android:lineSpacingExtra="3dp"
-                                android:text="Use the in-app chat to communicate with reporters or witnesses. No phone numbers are shared — everything stays within HopeConnect. Messages are delivered in real time via Appwrite Realtime, and your full chat history is saved securely."
+                                android:text="Use the in-app chat to communicate with reporters or witnesses. No phone numbers are shared — everything stays within HopeConnect. Messages are delivered via HopeConnect AWS Cloud, and your chat history is saved securely."
                                 android:textColor="#757575"
                                 android:textSize="13sp" />
                         </LinearLayout>

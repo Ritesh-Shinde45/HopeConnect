@@ -33,14 +33,10 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.imageview.ShapeableImageView;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
+import com.google.gson.JsonObject;
 
-import io.appwrite.coroutines.CoroutineCallback;
-import io.appwrite.models.Document;
-import io.appwrite.models.DocumentList;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -87,8 +83,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        AppwriteService.init(this);
 
         storagePermission = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                 ? Manifest.permission.READ_MEDIA_IMAGES
@@ -210,60 +204,31 @@ public class MainActivity extends AppCompatActivity {
 
 
     private void loadHomeStats() {
-       
         new Thread(() -> {
             try {
-                io.appwrite.services.Databases db = AppwriteService.getDatabases();
-                long  count = AppwriteHelper.listDocuments(
-                        db,
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_REPORTS,
-                        Arrays.asList(
-                                io.appwrite.Query.Companion.equal("status", "active"),
-                                io.appwrite.Query.Companion.limit(1)
-                        )).getTotal();
-
+                List<JsonObject> allCases = AwsApiClient.listCases("all", null, null, 200);
+                int activeCount = 0;
+                int foundCount = 0;
+                for (JsonObject c : allCases) {
+                    String st = AwsApiClient.str(c, "status", "").toLowerCase();
+                    if ("active".equals(st)) activeCount++;
+                    else if ("found".equals(st) || "resolved".equals(st)) foundCount++;
+                }
+                final int fa = activeCount;
+                final int ff = foundCount;
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
-                    if (tvStatActive != null) tvStatActive.setText(String.valueOf(count));
+                    if (tvStatActive != null) tvStatActive.setText(String.valueOf(fa));
+                    if (tvStatFound != null) tvStatFound.setText(String.valueOf(ff));
                 });
             } catch (Exception e) {
-                Log.w(TAG, "stats active: " + e.getMessage());
+                Log.w(TAG, "stats cases: " + e.getMessage());
             }
         }).start();
 
-       
         new Thread(() -> {
             try {
-                io.appwrite.services.Databases db = AppwriteService.getDatabases();
-                long  count = AppwriteHelper.listDocuments(
-                        db,
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_REPORTS,
-                        Arrays.asList(
-                                io.appwrite.Query.Companion.equal("status", "found"),
-                                io.appwrite.Query.Companion.limit(1)
-                        )).getTotal();
-
-                runOnUiThread(() -> {
-                    if (isDestroyed() || isFinishing()) return;
-                    if (tvStatFound != null) tvStatFound.setText(String.valueOf(count));
-                });
-            } catch (Exception e) {
-                Log.w(TAG, "stats found: " + e.getMessage());
-            }
-        }).start();
-
-       
-        new Thread(() -> {
-            try {
-                io.appwrite.services.Databases db = AppwriteService.getDatabases();
-                long  count = AppwriteHelper.listAllDocuments(
-                        db,
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_HELPS
-                ).getTotal();
-
+                long count = AwsApiClient.listHelps(null, null, null).size();
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
                     if (tvStatHelps  != null) tvStatHelps.setText(String.valueOf(count));
@@ -333,36 +298,20 @@ public class MainActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                Document<?> doc;
-                try {
-                    doc = AppwriteHelper.getDocument(
-                            AppwriteService.getDatabases(),
-                            AppwriteService.DB_ID,
-                            AppwriteService.COL_USERS, userId);
-                } catch (Exception e) {
-                    doc = AppwriteHelper.getDocument(
-                            AppwriteService.getDatabases(),
-                            AppwriteService.DB_ID,
-                            AppwriteService.COL_ADMINS, userId);
-                }
-
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-                String name = data.get("name") != null ? data.get("name").toString() : "User";
+                JsonObject user = AwsApiClient.getUser(userId);
+                String name = AwsApiClient.str(user, "name", "User");
+                if (name.isEmpty()) name = "User";
                 prefs.edit().putString("user_display_name", name).apply();
+
+                final String finalName = name;
+                final String url = AwsApiClient.resolveMediaUrl(
+                        AwsApiClient.str(user, "profilePhotoUrl", AwsApiClient.str(user, "photoId", "")));
 
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
+                    if (userName != null) userName.setText("Hi, " + finalName);
 
-                    if (userName != null) userName.setText("Hi, " + name);
-
-                    Object photoId = data.get("photoId");
-                    if (photoId != null && profileImage != null) {
-                        String url = AppwriteService.ENDPOINT
-                                + "/storage/buckets/"
-                                + AppwriteService.USERS_BUCKET_ID
-                                + "/files/" + photoId
-                                + "/view?project=" + AppwriteService.PROJECT_ID;
+                    if (!url.isEmpty() && profileImage != null) {
                         Glide.with(MainActivity.this)
                                 .load(url)
                                 .circleCrop()
@@ -381,36 +330,21 @@ public class MainActivity extends AppCompatActivity {
     private void cleanupOldFoundReports() {
         new Thread(() -> {
             try {
-                AppwriteService.init(getApplicationContext());
-                io.appwrite.services.Databases db = AppwriteService.getDatabases();
-
-                java.util.List<? extends io.appwrite.models.Document<?>> docs =
-                        AppwriteHelper.listDocuments(
-                                db,
-                                AppwriteService.DB_ID,
-                                AppwriteService.COL_REPORTS,
-                                java.util.Arrays.asList(
-                                        io.appwrite.Query.Companion.equal("status", "found"),
-                                        io.appwrite.Query.Companion.limit(100)
-                                )).getDocuments();
-
+                List<JsonObject> docs = AwsApiClient.listCases("found", null, null, 100);
                 long sevenDaysMs = 7L * 24 * 60 * 60 * 1000;
                 long now         = System.currentTimeMillis();
 
-                for (io.appwrite.models.Document<?> doc : docs) {
-                    try {
-                        String iso = doc.getCreatedAt();
-                        long createdMs = DateUtils.parseIsoMillis(iso);
-                        if (createdMs <= 0) continue;
-
-                        if (now - createdMs >= sevenDaysMs) {
-                            AppwriteHelper.deleteDocument(
-                                    db, AppwriteService.DB_ID,
-                                    AppwriteService.COL_REPORTS, doc.getId());
-                            Log.d("Cleanup", "Deleted found report: " + doc.getId());
+                for (JsonObject doc : docs) {
+                    String id = AwsApiClient.str(doc, "reportId", "");
+                    long createdMs = AwsApiClient.longVal(doc, "createdAt");
+                    if (id.isEmpty() || createdMs <= 0) continue;
+                    if (now - createdMs >= sevenDaysMs) {
+                        try {
+                            AwsApiClient.deleteCase(id);
+                            Log.d("Cleanup", "Deleted found report: " + id);
+                        } catch (Exception docEx) {
+                            Log.w("Cleanup", "Skip doc " + id + ": " + docEx.getMessage());
                         }
-                    } catch (Exception docEx) {
-                        Log.w("Cleanup", "Skip doc " + doc.getId() + ": " + docEx.getMessage());
                     }
                 }
             } catch (Exception e) {
@@ -423,75 +357,39 @@ public class MainActivity extends AppCompatActivity {
         if (homeProgressBar != null) {
             Glide.with(this)
                     .asGif()
-                    .load(R.raw.loading)  
+                    .load(R.raw.loading)
                     .into(homeProgressBar);
         }
         new Thread(() -> {
             try {
-                List<String> queries = new ArrayList<>();
-                queries.add(io.appwrite.Query.Companion.orderDesc("$createdAt"));
-                queries.add(io.appwrite.Query.Companion.limit(20));
+                List<JsonObject> raw = AwsApiClient.listCases("all", null, null, 100);
+                List<ReportModel> fresh = new ArrayList<>();
+                for (JsonObject doc : raw) {
+                    ReportModel m = AwsApiClient.toReportModel(doc);
+                    String st = m.status != null ? m.status.toLowerCase() : "";
+                    if (!"active".equals(st) && !"found".equals(st)) continue;
 
-                if ("missing".equals(filterType)) {
-                    queries.add(io.appwrite.Query.Companion.equal("status", "active"));
-                } else if ("found".equals(filterType)) {
-                    queries.add(io.appwrite.Query.Companion.equal("status", "found"));
-                } else if ("ageGroup".equals(filterType) && filterValue != null) {
-                    queries.add(io.appwrite.Query.Companion.equal("status", "active"));
-                    switch (filterValue) {
-                        case "Children":
-                            queries.add(io.appwrite.Query.Companion.lessThanEqual("age", 17));
-                            break;
-                        case "Adults":
-                            queries.add(io.appwrite.Query.Companion.between("age", 18, 59));
-                            break;
-                        case "Elderly":
-                            queries.add(io.appwrite.Query.Companion.greaterThanEqual("age", 60));
-                            break;
+                    if ("missing".equals(filterType)) {
+                        if (!"active".equals(st)) continue;
+                    } else if ("found".equals(filterType)) {
+                        if (!"found".equals(st)) continue;
+                    } else if ("ageGroup".equals(filterType) && filterValue != null) {
+                        if (!"active".equals(st)) continue;
+                        if ("Children".equals(filterValue) && m.age > 17) continue;
+                        if ("Adults".equals(filterValue) && (m.age < 18 || m.age > 59)) continue;
+                        if ("Elderly".equals(filterValue) && m.age < 60) continue;
                     }
-                } else {
-                    queries.add(io.appwrite.Query.Companion.equal("status", "active"));
+                    fresh.add(m);
                 }
+                fresh.sort((a, b) -> Long.compare(b.createdAt, a.createdAt));
 
-                AppwriteService.getDatabases().listDocuments(
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_REPORTS,
-                        queries,
-                        new CoroutineCallback<DocumentList<Map<String, Object>>>(
-                                (result, error) -> {
-                                    runOnUiThread(() -> {
-                                        if (isDestroyed() || isFinishing()) return;
-                                        if (homeProgressBar != null)
-                                            homeProgressBar.setVisibility(View.GONE);
-                                    });
-
-                                    if (error != null) {
-                                        Log.e(TAG, "loadApprovedCases error: " + error.getMessage());
-                                        return;
-                                    }
-
-                                    List<ReportModel> fresh = new ArrayList<>();
-                                    for (io.appwrite.models.Document<Map<String, Object>> doc
-                                            : result.getDocuments()) {
-                                        ReportModel m = MissedFragment.parseDocument(
-                                                doc.getId(), doc.getData(), doc.getCreatedAt());
-                                        if ("active".equals(m.status) || "found".equals(m.status))
-                                            fresh.add(m);
-                                    }
-
-                                    if ("all".equals(filterType)) {
-                                        fetchFoundAndMerge(fresh);
-                                    } else {
-                                        runOnUiThread(() -> {
-                                            if (isDestroyed() || isFinishing()) return;
-                                            caseList.clear();
-                                            caseList.addAll(fresh);
-                                            if (caseAdapter != null)
-                                                caseAdapter.notifyDataSetChanged();
-                                        });
-                                    }
-                                })
-                );
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    if (homeProgressBar != null) homeProgressBar.setVisibility(View.GONE);
+                    caseList.clear();
+                    caseList.addAll(fresh);
+                    if (caseAdapter != null) caseAdapter.notifyDataSetChanged();
+                });
             } catch (Exception e) {
                 Log.e(TAG, "loadApprovedCases exception: " + e.getMessage(), e);
                 runOnUiThread(() -> {
@@ -499,51 +397,6 @@ public class MainActivity extends AppCompatActivity {
                 });
             }
         }).start();
-    }
-
-    private void fetchFoundAndMerge(List<ReportModel> activeList) {
-        try {
-            List<String> foundQueries = new ArrayList<>();
-            foundQueries.add(io.appwrite.Query.Companion.equal("status", "found"));
-            foundQueries.add(io.appwrite.Query.Companion.orderDesc("$createdAt"));
-            foundQueries.add(io.appwrite.Query.Companion.limit(10));
-
-            AppwriteService.getDatabases().listDocuments(
-                    AppwriteService.DB_ID,
-                    AppwriteService.COL_REPORTS,
-                    foundQueries,
-                    new CoroutineCallback<DocumentList<Map<String, Object>>>(
-                            (foundResult, foundError) -> {
-                                List<ReportModel> merged = new ArrayList<>(activeList);
-
-                                if (foundError == null && foundResult != null) {
-                                    for (io.appwrite.models.Document<Map<String, Object>> doc
-                                            : foundResult.getDocuments()) {
-                                        ReportModel m = MissedFragment.parseDocument(
-                                                doc.getId(), doc.getData(), doc.getCreatedAt());
-                                        merged.add(m);
-                                    }
-                                }
-
-                                merged.sort((a, b) -> Long.compare(b.createdAt, a.createdAt));
-
-                                runOnUiThread(() -> {
-                                    if (isDestroyed() || isFinishing()) return;
-                                    caseList.clear();
-                                    caseList.addAll(merged);
-                                    if (caseAdapter != null) caseAdapter.notifyDataSetChanged();
-                                });
-                            })
-            );
-        } catch (Exception e) {
-            Log.e(TAG, "fetchFoundAndMerge: " + e.getMessage(), e);
-            runOnUiThread(() -> {
-                if (isDestroyed() || isFinishing()) return;
-                caseList.clear();
-                caseList.addAll(activeList);
-                if (caseAdapter != null) caseAdapter.notifyDataSetChanged();
-            });
-        }
     }
 
 
@@ -594,37 +447,20 @@ public class MainActivity extends AppCompatActivity {
     private void searchApprovedCases(String query) {
         new Thread(() -> {
             try {
-                List<String> queries = new ArrayList<>();
-                queries.add(io.appwrite.Query.Companion.search("name", query));
-                queries.add(io.appwrite.Query.Companion.equal("status", "active"));
-                queries.add(io.appwrite.Query.Companion.limit(20));
-
-                AppwriteService.getDatabases().listDocuments(
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_REPORTS,
-                        queries,
-                        new CoroutineCallback<DocumentList<Map<String, Object>>>(
-                                (result, error) -> {
-                                    if (error != null) {
-                                        Log.e(TAG, "searchApprovedCases error: " + error.getMessage());
-                                        return;
-                                    }
-                                    List<ReportModel> found = new ArrayList<>();
-                                    for (io.appwrite.models.Document<Map<String, Object>> doc
-                                            : result.getDocuments()) {
-                                        ReportModel m = MissedFragment.parseDocument(
-                                                doc.getId(), doc.getData(), doc.getCreatedAt());
-                                        if ("active".equals(m.status) || "found".equals(m.status))
-                                            found.add(m);
-                                    }
-                                    runOnUiThread(() -> {
-                                        if (isDestroyed() || isFinishing()) return;
-                                        caseList.clear();
-                                        caseList.addAll(found);
-                                        if (caseAdapter != null) caseAdapter.notifyDataSetChanged();
-                                    });
-                                })
-                );
+                List<JsonObject> docs = AwsApiClient.listCases("all", null, query, 40);
+                List<ReportModel> found = new ArrayList<>();
+                for (JsonObject doc : docs) {
+                    ReportModel m = AwsApiClient.toReportModel(doc);
+                    if ("active".equalsIgnoreCase(m.status) || "found".equalsIgnoreCase(m.status)) {
+                        found.add(m);
+                    }
+                }
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    caseList.clear();
+                    caseList.addAll(found);
+                    if (caseAdapter != null) caseAdapter.notifyDataSetChanged();
+                });
             } catch (Exception e) {
                 Log.e(TAG, "searchApprovedCases: " + e.getMessage(), e);
             }
@@ -724,20 +560,13 @@ public class MainActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                io.appwrite.services.Databases db = AppwriteService.getDatabases();
-                io.appwrite.models.Document<?> doc =
-                        AppwriteHelper.getDocument(
-                                db, AppwriteService.DB_ID,
-                                AppwriteService.COL_USERS, userId);
+                JsonObject user = AwsApiClient.getUser(userId);
+                String status = AwsApiClient.str(user, "status", "active");
+                boolean blocked = AwsApiClient.boolVal(user, "isBlocked") || AwsApiClient.boolVal(user, "blocked");
 
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-                String status = data.get("status") != null
-                        ? data.get("status").toString() : "active";
-
-                if ("suspended".equals(status))
+                if ("suspended".equalsIgnoreCase(status) || blocked) {
                     runOnUiThread(this::forceLogoutBlocked);
-
+                }
             } catch (Exception e) {
                 Log.w(TAG, "checkIfUserIsBlocked: " + e.getMessage());
             }
@@ -747,11 +576,6 @@ public class MainActivity extends AppCompatActivity {
     private void forceLogoutBlocked() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         prefs.edit().clear().apply();
-
-        new Thread(() -> {
-            try { AppwriteHelper.deleteCurrentSession(AppwriteService.getAccount()); }
-            catch (Exception ignored) {}
-        }).start();
 
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Account Suspended")

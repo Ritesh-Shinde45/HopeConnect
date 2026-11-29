@@ -339,9 +339,7 @@ public class MatchFragment extends Fragment {
                 List<ReportModel> reports = new ArrayList<>();
                 boolean offlineMode = false;
                 try {
-                    AppwriteService.init(appContext);
-                    io.appwrite.services.Databases db = AppwriteService.getDatabases();
-                    reports = fetchAllReports(db);
+                    reports = fetchAllReports();
                 } catch (Exception fetchEx) {
                     offlineMode = true;
                 }
@@ -490,124 +488,35 @@ public class MatchFragment extends Fragment {
    
    
 
-    private List<ReportModel> fetchAllReports(
-            io.appwrite.services.Databases db) throws Exception {
-
+    private List<ReportModel> fetchAllReports() throws Exception {
         List<ReportModel> all = new ArrayList<>();
-        int page = 0;
-        final int PS = 25, MAX = 500;
-
         final String cityF = (searchScope == 0
                 && locationInput != null
                 && !locationInput.trim().isEmpty())
                 ? locationInput.trim().toLowerCase() : null;
 
-        while (all.size() < MAX) {
-            List<String> q = new ArrayList<>();
-            q.add(io.appwrite.Query.Companion.limit(PS));
-            q.add(io.appwrite.Query.Companion.offset(page * PS));
-
-            List<? extends io.appwrite.models.Document<?>> docs;
-            try {
-                docs = AppwriteHelper.listDocuments(
-                        db, AppwriteService.DB_ID,
-                        AppwriteService.COL_REPORTS, q).getDocuments();
-            } catch (Exception e) {
-                android.util.Log.e("MatchFragment", "Query failed: " + e.getMessage());
-                break;
+        List<com.google.gson.JsonObject> docs = AwsApiClient.listCases("all", null, null, 200);
+        for (com.google.gson.JsonObject doc : docs) {
+            ReportModel m = AwsApiClient.toReportModel(doc);
+            String status = m.status != null ? m.status : "";
+            if (!"active".equalsIgnoreCase(status) && !"found".equalsIgnoreCase(status)) {
+                continue;
             }
+            String cityText = (AwsApiClient.str(doc, "city", "")
+                    + " " + AwsApiClient.str(doc, "lastSeenLocation", "")
+                    + " " + (m.description != null ? m.description : "")).toLowerCase();
+            if (cityF != null && !cityText.contains(cityF)) continue;
 
-            if (docs.isEmpty()) break;
+            if ("Child".equals(filterAge) && m.age >= 18) continue;
+            if ("Adult".equals(filterAge) && (m.age < 18 || m.age > 60)) continue;
+            if ("Elderly".equals(filterAge) && m.age <= 60) continue;
 
-            for (io.appwrite.models.Document<?> doc : docs) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
+            if (!"Any".equals(filterGender) &&
+                    (m.gender == null || !m.gender.equalsIgnoreCase(filterGender))) continue;
 
-               
-               
-                String status = str(data, "status");
-                if (!"active".equalsIgnoreCase(status) && !"found".equalsIgnoreCase(status)) {
-                    continue;
-                }
-
-                if (cityF != null &&
-                        !str(data, "city").toLowerCase().contains(cityF)) continue;
-
-               
-                if ("Child".equals(filterAge)   && intVal(data, "age") >= 18) continue;
-                if ("Adult".equals(filterAge))  {
-                    int a = intVal(data, "age");
-                    if (a < 18 || a > 60) continue;
-                }
-                if ("Elderly".equals(filterAge) && intVal(data, "age") <= 60) continue;
-
-               
-                if (!"Any".equals(filterGender) &&
-                        !str(data, "gender").equalsIgnoreCase(filterGender)) continue;
-
-               
-                ReportModel m = new ReportModel();
-                m.id                = doc.getId();
-                m.name              = str(data, "name");
-                m.age               = intVal(data, "age");
-                m.gender            = str(data, "gender");
-                m.status            = str(data, "status");
-                m.description       = str(data, "description");
-                m.contact           = str(data, "contact");
-                m.emergencyContact1 = str(data, "emergencyContact1");
-                m.missingSince      = str(data, "missingSince");
-
-               
-                Object rawUrls = data.get("photoUrls");
-                List<String> urls = new ArrayList<>();
-                if (rawUrls instanceof List) {
-                    for (Object item : (List<?>) rawUrls) {
-                        if (item == null) continue;
-                        String val = item.toString().trim();
-                        if (!val.isEmpty()) urls.add(resolveUrl(val));
-                    }
-                } else if (rawUrls instanceof String
-                        && !((String) rawUrls).trim().isEmpty()) {
-                    for (String part : ((String) rawUrls).trim().split(",")) {
-                        String val = part.trim();
-                        if (!val.isEmpty()) urls.add(resolveUrl(val));
-                    }
-                }
-                m.photoUrls = urls;
-
-               
-                Object latObj = data.get("locationLat");
-                Object lngObj = data.get("locationLng");
-                if (latObj instanceof String) m.locationLat = (String) latObj;
-                if (lngObj instanceof String) m.locationLng = (String) lngObj;
-                if (latObj instanceof Number)
-                    m.locationLat = String.valueOf(((Number) latObj).doubleValue());
-                if (lngObj instanceof Number)
-                    m.locationLng = String.valueOf(((Number) lngObj).doubleValue());
-
-                all.add(m);
-            }
-
-            if (docs.size() < PS) break;
-            page++;
+            all.add(m);
         }
         return all;
-    }
-
-
-    private String resolveUrl(String val) {
-        if (!val.startsWith("http")) return buildViewUrl(val);
-        if (!val.contains("project="))
-            return val + (val.contains("?") ? "&" : "?")
-                    + "project=" + AppwriteService.PROJECT_ID;
-        return val;
-    }
-
-    private String buildViewUrl(String fileId) {
-        return AppwriteService.ENDPOINT
-                + "/storage/buckets/" + AppwriteService.REPORT_BUCKET_ID
-                + "/files/" + fileId
-                + "/view?project=" + AppwriteService.PROJECT_ID;
     }
 
    

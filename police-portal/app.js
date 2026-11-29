@@ -1,69 +1,9 @@
-const now = Date.now();
 const HOUR = 3600 * 1000;
 
 let state = {
   liveConfig: null,
-  cases: [
-    {
-      id: "demo-101",
-      name: "Aarav Deshmukh",
-      age: 9,
-      gender: "Male",
-      status: "active",
-      missingSince: "Today, 10:30 AM",
-      location: "Pune Railway Station, Gate 2",
-      firRef: "FIR #412/2026 • Pune GRP",
-      emergencyContact1: "112 / +91-20-2612-xxxx",
-      description: "Blue school uniform, carrying a red backpack. Last seen near Platform 3 footbridge.",
-      createdAtMs: now - 6 * HOUR
-    },
-    {
-      id: "demo-102",
-      name: "Meera Patil",
-      age: 68,
-      gender: "Female",
-      status: "pending",
-      missingSince: "Yesterday, 5:15 PM",
-      location: "Nashik Panchavati Area",
-      firRef: "Pending Station Verification",
-      emergencyContact1: "Family Relay (Masked)",
-      description: "Wearing a green cotton saree; may appear disoriented. Family filed via HopeConnect Android.",
-      createdAtMs: now - 28 * HOUR
-    },
-    {
-      id: "demo-103",
-      name: "Rohan Jadhav",
-      age: 22,
-      gender: "Male",
-      status: "found",
-      missingSince: "3 days ago",
-      location: "Thane Bus Depot",
-      firRef: "FIR #389/2026 • Thane City",
-      emergencyContact1: "Thane Control Room",
-      description: "Located safely with help of volunteer sighting report and verified by Thane Police.",
-      createdAtMs: now - 82 * HOUR
-    }
-  ],
-  matches: [
-    {
-      id: "match-901",
-      caseId: "demo-101",
-      personName: "Aarav Deshmukh",
-      source: "Authorised Public CCTV • Pune Station Cam #04",
-      confidence: 88,
-      timestamp: "12 mins ago",
-      status: "pending_dispatch"
-    },
-    {
-      id: "match-902",
-      caseId: "demo-102",
-      personName: "Meera Patil",
-      source: "Volunteer On-Device AI Match • MobileFaceNet",
-      confidence: 79,
-      timestamp: "41 mins ago",
-      status: "pending_dispatch"
-    }
-  ]
+  cases: [],
+  matches: []
 };
 
 const navButtons = document.querySelectorAll(".nav-btn");
@@ -100,6 +40,16 @@ function hoursLeft72(c) {
   return `${left}h left in 72h`;
 }
 
+function formatTimeAgo(ms) {
+  if (!ms) return "Just now";
+  const diffMin = Math.max(0, Math.round((Date.now() - Number(ms)) / 60000));
+  if (diffMin < 1) return "Just now";
+  if (diffMin < 60) return `${diffMin} mins ago`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} hours ago`;
+  return new Date(Number(ms)).toLocaleString();
+}
+
 function render() {
   const q = searchInput.value.trim().toLowerCase();
   const filter = statusFilter.value;
@@ -125,15 +75,20 @@ function render() {
   const casesList = document.getElementById("casesList");
   casesList.innerHTML = filtered.length
     ? filtered.map(renderCaseCard).join("")
-    : `<div class="panel">No matching cases found.</div>`;
+    : `<div class="panel">No cases found in live AWS database. Submit a report or migrate Appwrite records to populate.</div>`;
 
   const matchesList = document.getElementById("matchesList");
-  matchesList.innerHTML = state.matches.map(renderMatchCard).join("");
+  matchesList.innerHTML = state.matches.length
+    ? state.matches.map(renderMatchCard).join("")
+    : `<div class="panel">No live CCTV or AI match alerts yet. Alerts from Amazon Rekognition / CCTV scanner appear here automatically.</div>`;
 }
 
 function renderCaseCard(c) {
   const criticalBadge = isCritical72(c)
-    ? `<span class="badge urgent">72h • ${hoursLeft72(c)}</span>`
+    ? `<span class="badge urgent">72h &bull; ${hoursLeft72(c)}</span>`
+    : "";
+  const photoHtml = c.photoUrl
+    ? `<img src="${escapeHtml(c.photoUrl)}" alt="${escapeHtml(c.name)}" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-top:8px;" />`
     : "";
   return `
     <article class="case-card">
@@ -142,8 +97,9 @@ function renderCaseCard(c) {
         <span class="badge ${escapeHtml(c.status)}">${escapeHtml(c.status)}</span>
       </div>
       <div style="margin-top:6px;">${criticalBadge}</div>
+      ${photoHtml}
       <div class="meta">
-        <div><strong>Station/FIR:</strong> ${escapeHtml(c.firRef || "Unassigned")}</div>
+        <div><strong>Station/FIR:</strong> ${escapeHtml(c.firRef || "Citizen / Station Report")}</div>
         <div><strong>Last Seen:</strong> ${escapeHtml(c.location || "—")} (${escapeHtml(c.missingSince || "")})</div>
         <div><strong>Contact:</strong> ${escapeHtml(c.emergencyContact1 || "Masked")}</div>
         <div>${escapeHtml(c.description || "")}</div>
@@ -161,7 +117,7 @@ function renderMatchCard(m) {
     <article class="case-card">
       <div class="case-header">
         <h3 class="case-title">${escapeHtml(m.personName)}</h3>
-        <span class="badge ${m.status === "dispatched" ? "found" : "active"}">${m.confidence}% Match</span>
+        <span class="badge ${m.status === "dispatched" ? "found" : "active"}">${escapeHtml(String(m.confidence))}% Match</span>
       </div>
       <div class="meta">
         <div><strong>Source:</strong> ${escapeHtml(m.source)}</div>
@@ -176,159 +132,152 @@ function renderMatchCard(m) {
 
 window.updateStatus = async (id, newStatus) => {
   const c = state.cases.find((x) => x.id === id);
-  if (!c) return;
-  if (state.liveConfig) {
-    try {
-      const cfg = state.liveConfig;
-      const res = cfg.provider === "aws"
-        ? await fetch(`${cfg.awsEndpoint}/cases/${id}/status`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ status: newStatus })
-          })
-        : await fetch(`${cfg.endpoint}/databases/${cfg.dbId}/collections/${cfg.collectionId}/documents/${id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json", "X-Appwrite-Project": cfg.projectId },
-            body: JSON.stringify({ data: { status: newStatus } })
-          });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    } catch (err) {
-      alert(`Backend update failed: ${err.message}`);
-      return;
-    }
+  if (!c || !state.liveConfig) return;
+  try {
+    const res = await fetch(`${state.liveConfig.awsEndpoint}/cases/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: newStatus })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    c.status = newStatus;
+    render();
+  } catch (err) {
+    alert(`AWS update failed: ${err.message}`);
   }
-  c.status = newStatus;
-  render();
 };
 
-window.dispatchMatch = (matchId) => {
+window.dispatchMatch = async (matchId) => {
   const m = state.matches.find((x) => x.id === matchId);
-  if (m) {
+  if (!m || !state.liveConfig) return;
+  try {
+    const res = await fetch(`${state.liveConfig.awsEndpoint}/alerts/${encodeURIComponent(matchId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "dispatched" })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     m.status = "dispatched";
     render();
+  } catch (err) {
+    alert(`Failed to dispatch alert: ${err.message}`);
   }
 };
 
 document.getElementById("uploadForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!state.liveConfig) {
+    alert("AWS backend is not connected yet.");
+    return;
+  }
   const fd = new FormData(e.target);
-  const newCase = {
-    id: `pol-${Date.now()}`,
+  const payloadData = {
     name: fd.get("name"),
     age: Number(fd.get("age")),
     gender: fd.get("gender"),
     missingSince: fd.get("missingSince"),
-    firRef: fd.get("firRef"),
+    firNumber: fd.get("firRef"),
+    policeStation: fd.get("firRef"),
+    lastSeenLocation: fd.get("firRef"),
     emergencyContact1: fd.get("emergencyContact1"),
-    description: fd.get("description"),
-    location: fd.get("firRef"),
+    description: `${fd.get("firRef")} — ${fd.get("description")}`,
     status: "active",
-    createdAtMs: Date.now()
+    caseSource: "police_portal",
+    reporterName: fd.get("firRef") || "Police Portal"
   };
 
-  if (state.liveConfig) {
-    try {
-      const cfg = state.liveConfig;
-      const payloadData = {
-        name: newCase.name,
-        age: newCase.age,
-        gender: newCase.gender,
-        missingSince: newCase.missingSince,
-        emergencyContact1: newCase.emergencyContact1,
-        description: `${newCase.firRef} — ${newCase.description}`,
-        status: "active",
-        reporterName: "Police Portal"
-      };
-      const res = cfg.provider === "aws"
-        ? await fetch(`${cfg.awsEndpoint}/cases`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payloadData)
-          })
-        : await fetch(`${cfg.endpoint}/databases/${cfg.dbId}/collections/${cfg.collectionId}/documents`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-Appwrite-Project": cfg.projectId },
-            body: JSON.stringify({ documentId: "unique()", data: payloadData })
-          });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    } catch (err) {
-      alert(`Publish failed: ${err.message}`);
-      return;
-    }
+  try {
+    const res = await fetch(`${state.liveConfig.awsEndpoint}/cases`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payloadData)
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    e.target.reset();
+    document.querySelector('[data-view="cases"]').click();
+    await loadLiveAwsData(state.liveConfig.awsEndpoint);
+  } catch (err) {
+    alert(`Publish failed: ${err.message}`);
   }
-
-  state.cases.unshift(newCase);
-  e.target.reset();
-  document.querySelector('[data-view="cases"]').click();
-  render();
 });
+
+async function loadLiveAwsData(awsEndpoint) {
+  const modeBadge = document.getElementById("modeBadge");
+  try {
+    const [casesRes, alertsRes] = await Promise.all([
+      fetch(`${awsEndpoint}/cases?status=all&limit=100`),
+      fetch(`${awsEndpoint}/alerts?limit=50`).catch(() => null)
+    ]);
+    if (!casesRes.ok) throw new Error(`Cases HTTP ${casesRes.status}`);
+    const casesPayload = await casesRes.json();
+
+    state.liveConfig = { provider: "aws", awsEndpoint };
+    state.cases = (casesPayload.cases || []).map((doc) => ({
+      id: doc.reportId || doc.id,
+      name: doc.name || "Unknown",
+      age: doc.age || 0,
+      gender: doc.gender || "N/A",
+      status: doc.status || "pending",
+      missingSince: doc.missingSince || doc.lastSeen || "",
+      location: doc.lastSeenLocation || doc.location || (doc.locationLat ? `${doc.locationLat}, ${doc.locationLng}` : ""),
+      firRef: doc.firNumber || doc.policeStation || doc.reporterName || "Citizen / Station Report",
+      emergencyContact1: doc.emergencyContact1 || doc.contact || "Masked",
+      description: doc.description || "",
+      photoUrl: doc.photoUrl || ((doc.photoUrls && doc.photoUrls[0]) || ""),
+      createdAtMs: Number(doc.createdAt) || Date.now()
+    }));
+
+    if (alertsRes && alertsRes.ok) {
+      const alertsPayload = await alertsRes.json();
+      state.matches = (alertsPayload.alerts || []).map((a) => {
+        const topMatch = (a.matches && a.matches[0]) || {};
+        const matchedCase = state.cases.find((c) => c.id === topMatch.reportId);
+        return {
+          id: a.alertId,
+          caseId: topMatch.reportId || "",
+          personName: a.personName || topMatch.name || (matchedCase ? matchedCase.name : topMatch.reportId) || "Unknown Candidate",
+          source: a.source || "CCTV / Rekognition AI",
+          confidence: a.similarity || topMatch.similarity || 0,
+          timestamp: formatTimeAgo(a.createdAt),
+          status: a.status || "pending_dispatch"
+        };
+      });
+    } else {
+      state.matches = [];
+    }
+
+    modeBadge.textContent = `Mode: Live AWS Sync (${awsEndpoint.replace("https://", "").split(".")[0]})`;
+    render();
+  } catch (err) {
+    modeBadge.textContent = "Mode: AWS Offline / Retry Needed";
+    console.warn("AWS sync failed:", err);
+    render();
+  }
+}
 
 async function initBackendFromConfigFile() {
   const raw = window.HOPECONNECT_CONFIG;
-  if (!raw) return;
-
-  const provider = (raw.provider || "appwrite").toLowerCase();
-  const awsEndpoint = (raw.awsEndpoint || "").trim().replace(/\/$/, "");
-  const endpoint = (raw.endpoint || "https://cloud.appwrite.io/v1").trim().replace(/\/$/, "");
-  const projectId = (raw.projectId || "").trim();
-  const dbId = (raw.dbId || "").trim();
-  const collectionId = (raw.collectionId || "reports").trim();
-
-  if (provider === "aws" && awsEndpoint && !awsEndpoint.includes("your-api-id")) {
-    try {
-      const res = await fetch(`${awsEndpoint}/cases?status=all&limit=100`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const payload = await res.json();
-      state.liveConfig = { provider: "aws", awsEndpoint };
-      state.cases = (payload.cases || []).map((doc) => ({
-        id: doc.reportId || doc.id,
-        name: doc.name || "Unknown",
-        age: doc.age || 0,
-        gender: doc.gender || "N/A",
-        status: doc.status || "pending",
-        missingSince: doc.missingSince || "",
-        location: doc.locationLat ? `${doc.locationLat}, ${doc.locationLng}` : "",
-        firRef: doc.reporterName || "Citizen / Station Report",
-        emergencyContact1: doc.emergencyContact1 || doc.contact || "Masked",
-        description: doc.description || "",
-        createdAtMs: doc.createdAt || Date.now()
-      }));
-      document.getElementById("modeBadge").textContent = "Mode: Live AWS Sync";
-      render();
-    } catch (err) {
-      document.getElementById("modeBadge").textContent = "Mode: Demo Preview (AWS offline)";
-      console.warn("AWS init failed:", err);
-    }
+  const modeBadge = document.getElementById("modeBadge");
+  if (!raw || !raw.awsEndpoint || raw.awsEndpoint.includes("your-api-id")) {
+    modeBadge.textContent = "Mode: Configure police-portal/config.js";
+    render();
     return;
   }
 
-  if (provider === "appwrite" && projectId && dbId && !projectId.includes("your_project_id")) {
-    try {
-      const res = await fetch(`${endpoint}/databases/${dbId}/collections/${collectionId}/documents`, {
-        headers: { "X-Appwrite-Project": projectId }
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const payload = await res.json();
-      state.liveConfig = { provider: "appwrite", endpoint, projectId, dbId, collectionId };
-      state.cases = (payload.documents || []).map((doc) => ({
-        id: doc.$id,
-        name: doc.name || "Unknown",
-        age: doc.age || 0,
-        gender: doc.gender || "N/A",
-        status: doc.status || "pending",
-        missingSince: doc.missingSince || "",
-        location: doc.location || "",
-        firRef: doc.reporterName || "Citizen / Station Report",
-        emergencyContact1: doc.emergencyContact1 || doc.contact || "Masked",
-        description: doc.description || "",
-        createdAtMs: doc.$createdAt ? Date.parse(doc.$createdAt) : Date.now()
-      }));
-      document.getElementById("modeBadge").textContent = "Mode: Live Appwrite Sync";
-      render();
-    } catch (err) {
-      console.warn("Appwrite init failed:", err);
+  const awsEndpoint = raw.awsEndpoint.trim().replace(/\/$/, "");
+  await loadLiveAwsData(awsEndpoint);
+  setInterval(() => loadLiveAwsData(awsEndpoint), 15000);
+}
+
+const btnRefresh = document.getElementById("btnRefreshLive");
+if (btnRefresh) {
+  btnRefresh.addEventListener("click", () => {
+    if (state.liveConfig && state.liveConfig.awsEndpoint) {
+      loadLiveAwsData(state.liveConfig.awsEndpoint);
+    } else {
+      initBackendFromConfigFile();
     }
-  }
+  });
 }
 
 document.getElementById("btnExportCsv").addEventListener("click", () => {
@@ -359,5 +308,4 @@ function escapeHtml(str) {
   }[m]));
 }
 
-render();
 initBackendFromConfigFile();

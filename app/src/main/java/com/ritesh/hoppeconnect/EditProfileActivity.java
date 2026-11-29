@@ -22,12 +22,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
-
-import io.appwrite.models.Document;
-import io.appwrite.models.File;
-import io.appwrite.services.Databases;
-import io.appwrite.services.Storage;
 
 public class EditProfileActivity extends AppCompatActivity {
 
@@ -48,8 +42,6 @@ public class EditProfileActivity extends AppCompatActivity {
 
         binding = ActivityEditProfileBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-
-        AppwriteService.init(this);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         currentUserId = prefs.getString("logged_in_user_id", null);
@@ -145,43 +137,20 @@ public class EditProfileActivity extends AppCompatActivity {
                     bytes = bos.toByteArray();
                 }
 
-                Storage storage = AppwriteService.getStorage();
-
-                String fileId = UUID.randomUUID().toString();
-
-                File file = AppwriteHelper.uploadFileBlocking(
-                        storage,
-                        AppwriteService.USERS_BUCKET_ID,
-                        fileId,
-                        bytes,
-                        "profile.jpg",
-                        "image/jpeg"
-                );
+                AwsStorageHelper.UploadResult uploaded =
+                        AwsStorageHelper.uploadBytes(bytes, "users", "image/jpeg");
 
                 Map<String, Object> update = new HashMap<>();
-                update.put("photoId", file.getId());
+                update.put("photoId", uploaded.s3Key);
+                update.put("profilePhotoUrl", uploaded.viewUrl);
 
-                AppwriteHelper.updateDocument(
-                        AppwriteService.getDatabases(),
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_USERS,
-                        currentUserId,
-                        update
-                );
+                AwsApiClient.updateUser(currentUserId, update);
 
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
 
-                    String url = AppwriteService.ENDPOINT
-                            + "/storage/buckets/"
-                            + AppwriteService.USERS_BUCKET_ID
-                            + "/files/"
-                            + file.getId()
-                            + "/view?project="
-                            + AppwriteService.PROJECT_ID;
-
                     Glide.with(this)
-                            .load(url)
+                            .load(uploaded.viewUrl)
                             .placeholder(R.drawable.ic_person)
                             .error(R.drawable.ic_person)
                             .circleCrop()
@@ -205,69 +174,39 @@ public class EditProfileActivity extends AppCompatActivity {
     }
 
     private void loadProfile() {
-
         new Thread(() -> {
-
             try {
-
-                Databases db = AppwriteService.getDatabases();
-
-                Document<?> doc = AppwriteHelper.getDocument(
-                        db,
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_USERS,
-                        currentUserId
-                );
-
-                Map<String, Object> data =
-                        (Map<String, Object>) doc.getData();
-
+                com.google.gson.JsonObject user = AwsApiClient.getUser(currentUserId);
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
 
-                    setText(binding.etFullName, data, "name");
-                    setText(binding.etEmail, data, "email");
-                    setText(binding.etPhone, data, "mobile");
-                    setText(binding.etLocation, data, "address");
-                    setText(binding.etBio, data, "bio");
+                    binding.etFullName.setText(AwsApiClient.str(user, "name", ""));
+                    binding.etEmail.setText(AwsApiClient.str(user, "email", ""));
+                    binding.etPhone.setText(AwsApiClient.str(user, "mobile", AwsApiClient.str(user, "phone", "")));
+                    binding.etLocation.setText(AwsApiClient.str(user, "address", AwsApiClient.str(user, "location", "")));
+                    binding.etBio.setText(AwsApiClient.str(user, "bio", ""));
 
-                    Object photoId = data.get("photoId");
+                    String photoUrl = AwsApiClient.resolveMediaUrl(
+                            AwsApiClient.str(user, "profilePhotoUrl", AwsApiClient.str(user, "photoId", "")));
 
-                    if (photoId != null && !photoId.toString().isEmpty()) {
-
-                        String url = AppwriteService.ENDPOINT
-                                + "/storage/buckets/"
-                                + AppwriteService.USERS_BUCKET_ID
-                                + "/files/"
-                                + photoId
-                                + "/view?project="
-                                + AppwriteService.PROJECT_ID;
-
+                    if (!photoUrl.isEmpty()) {
                         Glide.with(this)
-                                .load(url)
+                                .load(photoUrl)
                                 .placeholder(R.drawable.ic_person)
                                 .error(R.drawable.ic_person)
                                 .circleCrop()
                                 .into(binding.ivProfile);
                     }
-
                 });
-
             } catch (Exception e) {
-
                 Log.e(TAG, "load error", e);
-
                 runOnUiThread(() ->
-                        Toast.makeText(this,
-                                "Load failed",
-                                Toast.LENGTH_LONG).show());
+                        Toast.makeText(this, "Load failed", Toast.LENGTH_LONG).show());
             }
-
         }).start();
     }
 
     private void saveProfile() {
-
         String name = binding.etFullName.getText().toString().trim();
         String email = binding.etEmail.getText().toString().trim();
         String phone = binding.etPhone.getText().toString().trim();
@@ -275,55 +214,25 @@ public class EditProfileActivity extends AppCompatActivity {
         String bio = binding.etBio.getText().toString().trim();
 
         Map<String, Object> update = new HashMap<>();
-
         update.put("name", name);
         update.put("email", email);
         update.put("mobile", phone);
+        update.put("phone", phone);
         update.put("address", location);
+        update.put("location", location);
         update.put("bio", bio);
 
         new Thread(() -> {
-
             try {
-
-                AppwriteHelper.updateDocument(
-                        AppwriteService.getDatabases(),
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_USERS,
-                        currentUserId,
-                        update
-                );
-
+                AwsApiClient.updateUser(currentUserId, update);
                 runOnUiThread(() -> {
-
-                    Toast.makeText(this,
-                            "Profile updated",
-                            Toast.LENGTH_SHORT).show();
-
+                    Toast.makeText(this, "Profile updated", Toast.LENGTH_SHORT).show();
                     finish();
-
                 });
-
             } catch (Exception e) {
-
                 runOnUiThread(() ->
-                        Toast.makeText(this,
-                                e.getMessage(),
-                                Toast.LENGTH_LONG).show());
-
+                        Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show());
             }
-
         }).start();
-    }
-
-    private void setText(
-            com.google.android.material.textfield.TextInputEditText view,
-            Map<String, Object> data,
-            String key
-    ) {
-
-        Object val = data.get(key);
-
-        if (val != null) view.setText(val.toString());
     }
 }

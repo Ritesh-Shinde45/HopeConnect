@@ -17,14 +17,12 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.chip.Chip;
+import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
 
 public class AdminApproveReportsFragment extends Fragment {
 
@@ -111,32 +109,13 @@ public class AdminApproveReportsFragment extends Fragment {
     private void load() {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                List<? extends Document<?>> docs =
-                        AppwriteHelper.listAllDocuments(
-                                        db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS)
-                                .getDocuments();
-
-                Log.d(TAG, "Total docs: " + docs.size());
-
+                List<JsonObject> docs = AwsApiClient.listCases("pending", null, null, 200);
                 List<AdminReportModel> list = new ArrayList<>();
-                for (Document<?> doc : docs) {
-                    try {
-                        @SuppressWarnings("unchecked")
-                        Map<String, Object> data = (Map<String, Object>) doc.getData();
-                        Object statusObj = data.get("status");
-
-                        AdminReportModel model = AdminReportModel.fromDocument(doc);
-                        if (statusObj == null || "pending".equals(model.status)) {
-                            model.status = "pending";
-                            list.add(model);
-                        }
-                    } catch (Exception ignored) {
-                        Log.w(TAG, "Skipping doc: " + doc.getId());
-                    }
+                for (JsonObject doc : docs) {
+                    AdminReportModel model = AwsApiClient.toAdminReportModel(doc);
+                    model.status = "pending";
+                    list.add(model);
                 }
-
-                Log.d(TAG, "Pending count: " + list.size());
 
                 if (getActivity() == null) return;
                 getActivity().runOnUiThread(() -> {
@@ -176,11 +155,9 @@ public class AdminApproveReportsFragment extends Fragment {
     private void updateStatus(AdminReportModel r, String newStatus, int pos) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
                 Map<String, Object> update = new HashMap<>();
                 update.put("status", newStatus);
-                AppwriteHelper.updateDocument(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS, r.id, update);
+                AwsApiClient.updateCase(r.id, update);
 
                 if (getActivity() == null) return;
                 getActivity().runOnUiThread(() -> {

@@ -42,24 +42,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import io.appwrite.Permission;
-import io.appwrite.Role;
-import io.appwrite.coroutines.CoroutineCallback;
-import io.appwrite.models.DocumentList;
-import io.appwrite.services.Account;
-import io.appwrite.services.Databases;
-import io.appwrite.services.Storage;
 
 public class NewReportActivity extends AppCompatActivity {
 
     private static final String TAG           = "NewReportActivity";
-    private static final String BUCKET_ID = BuildConfig.APPWRITE_REPORT_BUCKET_ID;
-    private static final String DATABASE_ID   = AppwriteService.DB_ID;
-    private static final String COLLECTION_ID = "reports";
     private static final int    MAX_REPORTS   = 5;
 
     public static final String EXTRA_OFFICIAL_POLICE_MODE = "official_police_mode";
@@ -102,10 +90,6 @@ public class NewReportActivity extends AppCompatActivity {
     private ActivityResultLauncher<String[]> locationPermLauncher;
 
    
-    private Storage   storage;
-    private Databases databases;
-    private Account   account;
-
     private Calendar calendar;
     private SimpleDateFormat dateFormat;
 
@@ -116,12 +100,6 @@ public class NewReportActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.new_report);
         ThemeHelper.applyStatusBarAppearance(this, true);
-
-        try { AppwriteService.init(getApplicationContext()); }
-        catch (Exception e) { Log.w(TAG, "init: " + e.getMessage()); }
-        try { storage   = AppwriteService.getStorage();   } catch (Exception e) { storage   = null; }
-        try { databases = AppwriteService.getDatabases(); } catch (Exception e) { databases = null; }
-        try { account   = AppwriteService.getAccount();   } catch (Exception e) { account   = null; }
 
         fusedLocation = LocationServices.getFusedLocationProviderClient(this);
         calendar      = Calendar.getInstance();
@@ -394,36 +372,28 @@ public class NewReportActivity extends AppCompatActivity {
    
 
     private void checkLimitThenUpload(String userId) {
-        if (databases == null) { uploadAndSave(userId); return; }
-        try {
-            List<String> q = Arrays.asList(
-                    io.appwrite.Query.Companion.equal("userId", userId),
-                    io.appwrite.Query.Companion.equal("status", "active"),
-                    io.appwrite.Query.Companion.limit(MAX_REPORTS + 1)
-            );
-            databases.listDocuments(DATABASE_ID, COLLECTION_ID, q,
-                    new CoroutineCallback<DocumentList<Map<String, Object>>>((result, error) -> {
-                        if (error != null || result == null) { uploadAndSave(userId); return; }
-                        int count = result.getDocuments().size();
-                        if (count >= MAX_REPORTS) {
-                            runOnUiThread(() -> {
-                                if (isDestroyed() || isFinishing()) return;
-                                Toast.makeText(this,
-                                        "You already have " + MAX_REPORTS + " active reports.",
-                                        Toast.LENGTH_LONG).show();
-                                btnSubmit.setEnabled(true);
-                            });
-                        } else {
-                            uploadAndSave(userId);
-                        }
-                    }));
-        } catch (Exception e) {
-            Log.w(TAG, "listDocuments error: " + e.getMessage());
+        new Thread(() -> {
+            try {
+                if (userId != null && !userId.isEmpty() && !officialPoliceMode) {
+                    List<com.google.gson.JsonObject> active =
+                            AwsApiClient.listCases("active", userId, null, MAX_REPORTS + 1);
+                    if (active.size() >= MAX_REPORTS) {
+                        runOnUiThread(() -> {
+                            if (isDestroyed() || isFinishing()) return;
+                            Toast.makeText(this,
+                                    "You already have " + MAX_REPORTS + " active reports.",
+                                    Toast.LENGTH_LONG).show();
+                            btnSubmit.setEnabled(true);
+                        });
+                        return;
+                    }
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "listCases check error: " + e.getMessage());
+            }
             uploadAndSave(userId);
-        }
+        }).start();
     }
-
-   
 
     private void uploadAndSave(String userId) {
         List<Uri> toUpload = new ArrayList<>();
@@ -441,41 +411,25 @@ public class NewReportActivity extends AppCompatActivity {
         runOnUiThread(() -> {
             if (!isDestroyed() && !isFinishing()) {
                 Toast.makeText(this,
-                        "Uploading " + toUpload.size() + " photo(s)…", Toast.LENGTH_SHORT).show();
+                        "Uploading " + toUpload.size() + " photo(s) to AWS S3…", Toast.LENGTH_SHORT).show();
             }
         });
 
-        final int total = toUpload.size();
-        final AtomicInteger remaining = new AtomicInteger(total);
+        final AtomicInteger remaining = new AtomicInteger(toUpload.size());
         final CopyOnWriteArrayList<String> uploadedUrls = new CopyOnWriteArrayList<>();
+        final CopyOnWriteArrayList<String> uploadedKeys = new CopyOnWriteArrayList<>();
 
         for (int i = 0; i < toUpload.size(); i++) {
             final int idx = i;
             final Uri uri = toUpload.get(i);
             new Thread(() -> {
                 try {
-                    if (storage == null) throw new Exception("Storage not initialized");
-
-                    byte[] bytes  = readBytes(uri);
-                    String fileId = UUID.randomUUID().toString().replace("-", "");
-
-                    io.appwrite.models.File uploaded;
-                    try {
-                        uploaded = AppwriteHelper.uploadFileBlocking(
-                                storage, BUCKET_ID, fileId,
-                                bytes, "photo_" + idx + ".jpg", "image/jpeg");
-                    } catch (Throwable t) {
-                        throw new Exception("Upload error: " + t.getMessage(), t);
-                    }
-
-                    String url = AppwriteService.ENDPOINT
-                            + "/storage/buckets/" + BUCKET_ID
-                            + "/files/" + uploaded.getId()
-                            + "/view?project=" + AppwriteService.PROJECT_ID;
-
-                    uploadedUrls.add(url);
-                    Log.d(TAG, "Photo [" + idx + "] → " + url);
-
+                    byte[] bytes = readBytes(uri);
+                    AwsStorageHelper.UploadResult uploaded =
+                            AwsStorageHelper.uploadBytes(bytes, "reports", "image/jpeg");
+                    uploadedUrls.add(uploaded.viewUrl);
+                    uploadedKeys.add(uploaded.s3Key);
+                    Log.d(TAG, "Photo [" + idx + "] → " + uploaded.viewUrl);
                 } catch (Exception e) {
                     Log.e(TAG, "Photo upload error [" + idx + "]: " + e.getMessage(), e);
                     runOnUiThread(() -> {
@@ -488,7 +442,8 @@ public class NewReportActivity extends AppCompatActivity {
                 } finally {
                     if (remaining.decrementAndGet() == 0) {
                         if (!uploadedUrls.isEmpty()) {
-                            uploadDocThenSave(userId, new ArrayList<>(uploadedUrls));
+                            String firstKey = uploadedKeys.isEmpty() ? "" : uploadedKeys.get(0);
+                            uploadDocThenSave(userId, new ArrayList<>(uploadedUrls), firstKey);
                         } else {
                             runOnUiThread(() -> {
                                 if (!isDestroyed() && !isFinishing()) btnSubmit.setEnabled(true);
@@ -500,49 +455,29 @@ public class NewReportActivity extends AppCompatActivity {
         }
     }
 
-   
-
-    private void uploadDocThenSave(String userId, List<String> photoUrls) {
-        if (documentUri == null || storage == null) {
-            saveToDb(userId, photoUrls, "");
+    private void uploadDocThenSave(String userId, List<String> photoUrls, String firstPhotoS3Key) {
+        if (documentUri == null) {
+            saveToDb(userId, photoUrls, "", firstPhotoS3Key);
             return;
         }
         new Thread(() -> {
             String docUrl = "";
             try {
-                byte[] bytes  = readBytes(documentUri);
-                String fileId = UUID.randomUUID().toString().replace("-", "");
-                String name   = getFileName(documentUri);
-
-                io.appwrite.models.File uploaded;
-                try {
-                    uploaded = AppwriteHelper.uploadFileBlocking(
-                            storage, BUCKET_ID, fileId, bytes, name, "application/pdf");
-                } catch (Throwable t) {
-                    throw new Exception("Doc upload error: " + t.getMessage(), t);
-                }
-
-                docUrl = AppwriteService.ENDPOINT
-                        + "/storage/buckets/" + BUCKET_ID
-                        + "/files/" + uploaded.getId()
-                        + "/view?project=" + AppwriteService.PROJECT_ID;
-
+                byte[] bytes = readBytes(documentUri);
+                AwsStorageHelper.UploadResult uploaded =
+                        AwsStorageHelper.uploadBytes(bytes, "documents", "application/pdf");
+                docUrl = uploaded.viewUrl;
             } catch (Exception e) {
                 Log.e(TAG, "Document upload error: " + e.getMessage(), e);
                 runOnUiThread(() -> Toast.makeText(this,
                         "Document upload failed, saving report without it.",
                         Toast.LENGTH_SHORT).show());
             }
-            saveToDb(userId, photoUrls, docUrl);
+            saveToDb(userId, photoUrls, docUrl, firstPhotoS3Key);
         }).start();
     }
 
-   
-   
-   
-
-    private void saveToDb(String userId, List<String> photoUrls, String documentUrl) {
-
+    private void saveToDb(String userId, List<String> photoUrls, String documentUrl, String firstPhotoS3Key) {
         android.content.SharedPreferences prefs =
                 getSharedPreferences("hoppe_prefs", MODE_PRIVATE);
         String reporterName = officialPoliceMode
@@ -567,6 +502,9 @@ public class NewReportActivity extends AppCompatActivity {
         data.put("userId",            userId != null ? userId : "");
         data.put("reportedBy",        userId != null ? userId : "");
         data.put("reporterName",      reporterName);
+        data.put("firNumber",         firNumber);
+        data.put("policeStation",     policeStationName);
+        data.put("caseSource",        officialPoliceMode ? "police_app" : "citizen_app");
         data.put("status",            officialPoliceMode ? "active" : "pending");
         data.put("locationLat",       locationLat);
         data.put("locationLng",       locationLng);
@@ -574,54 +512,35 @@ public class NewReportActivity extends AppCompatActivity {
             data.put("documentUrl", documentUrl);
         }
 
-       
-       
-       
-       
-       
-       
-        List<String> permissions = new ArrayList<>();
-
-        if (databases == null) {
-            runOnUiThread(() -> {
-                Toast.makeText(this, "Databases not initialized",
-                        Toast.LENGTH_LONG).show();
-                btnSubmit.setEnabled(true);
-            });
-            return;
-        }
-
-        try {
-            databases.createDocument(
-                    DATABASE_ID,
-                    COLLECTION_ID,
-                    UUID.randomUUID().toString(),
-                    data,
-                    permissions,
-                    new CoroutineCallback<>((result, error) -> runOnUiThread(() -> {
-                        btnSubmit.setEnabled(true);
-                        if (error != null) {
-                            Log.e(TAG, "createDocument error: " + error.getMessage());
-                            Toast.makeText(this,
-                                    "Save failed: " + error.getMessage(),
-                                    Toast.LENGTH_LONG).show();
-                        } else {
-                            Toast.makeText(this,
-                                    officialPoliceMode
-                                            ? "✅ Official police case published!"
-                                            : "✅ Report submitted! Waiting for admin approval.",
-                                    Toast.LENGTH_LONG).show();
-                            finish();
-                        }
-                    })));
-        } catch (Exception e) {
-            Log.e(TAG, "createDocument exception: " + e.getMessage(), e);
-            runOnUiThread(() -> {
-                btnSubmit.setEnabled(true);
-                Toast.makeText(this, "Save failed: " + e.getMessage(),
-                        Toast.LENGTH_LONG).show();
-            });
-        }
+        new Thread(() -> {
+            try {
+                com.google.gson.JsonObject created = AwsApiClient.createCase(data);
+                String reportId = AwsApiClient.str(created, "reportId", "");
+                if (!reportId.isEmpty() && firstPhotoS3Key != null && !firstPhotoS3Key.isEmpty()) {
+                    try {
+                        AwsApiClient.indexFace(reportId, firstPhotoS3Key);
+                    } catch (Exception indexEx) {
+                        Log.w(TAG, "Rekognition face index skipped: " + indexEx.getMessage());
+                    }
+                }
+                runOnUiThread(() -> {
+                    btnSubmit.setEnabled(true);
+                    Toast.makeText(this,
+                            officialPoliceMode
+                                    ? "✅ Official police case published to AWS!"
+                                    : "✅ Report submitted to AWS! Waiting for admin approval.",
+                            Toast.LENGTH_LONG).show();
+                    finish();
+                });
+            } catch (Exception e) {
+                Log.e(TAG, "AWS createCase error: " + e.getMessage(), e);
+                runOnUiThread(() -> {
+                    btnSubmit.setEnabled(true);
+                    Toast.makeText(this, "Save failed: " + e.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
     }
 
    

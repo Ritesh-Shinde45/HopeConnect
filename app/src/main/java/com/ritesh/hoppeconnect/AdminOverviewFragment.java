@@ -16,12 +16,13 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import com.google.gson.JsonObject;
 
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 
 public class AdminOverviewFragment extends Fragment {
 
@@ -163,34 +164,22 @@ public class AdminOverviewFragment extends Fragment {
 
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-
-               
-                List<? extends Document<?>> userDocs =
-                        AppwriteHelper.listAllDocuments(
-                                        db, AppwriteService.DB_ID, AppwriteService.COL_USERS)
-                                .getDocuments();
+                List<JsonObject> userDocs = AwsApiClient.listUsers("", "");
                 int totalUsers = userDocs.size();
                 int blocked    = 0;
-                for (Document<?> doc : userDocs) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> data = (Map<String, Object>) doc.getData();
-                    if ("suspended".equals(data.get("status"))) blocked++;
+                for (JsonObject u : userDocs) {
+                    String st = AwsApiClient.str(u, "status", "active");
+                    if ("suspended".equalsIgnoreCase(st) || AwsApiClient.boolVal(u, "isBlocked")) {
+                        blocked++;
+                    }
                 }
 
-               
-                List<? extends Document<?>> reportDocs =
-                        AppwriteHelper.listAllDocuments(
-                                        db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS)
-                                .getDocuments();
+                List<JsonObject> reportDocs = AwsApiClient.listCases("all", null, null, 200);
                 int total    = reportDocs.size();
                 int pending  = 0, approved = 0, fake = 0, resolved = 0;
 
-                for (Document<?> doc : reportDocs) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> data = (Map<String, Object>) doc.getData();
-                    String status = data.get("status") != null
-                            ? data.get("status").toString() : "pending";
+                for (JsonObject r : reportDocs) {
+                    String status = AwsApiClient.str(r, "status", "pending").toLowerCase();
                     switch (status) {
                         case "pending":  pending++;  break;
                         case "active":   approved++; break;
@@ -201,17 +190,15 @@ public class AdminOverviewFragment extends Fragment {
                     }
                 }
 
-               
                 List<ActivityLogItem> logs = new ArrayList<>();
-                int start = Math.max(0, reportDocs.size() - 5);
-                for (int i = reportDocs.size() - 1; i >= start; i--) {
-                    Document<?> doc = reportDocs.get(i);
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> data = (Map<String, Object>) doc.getData();
-                    String name   = data.get("name")   != null ? data.get("name").toString()   : "Unknown";
-                    String status = data.get("status") != null ? data.get("status").toString() : "pending";
-                    String iso    = doc.getCreatedAt();
-                    String date   = (iso != null && iso.length() >= 10) ? iso.substring(0, 10) : "—";
+                SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                int maxLogs = Math.min(5, reportDocs.size());
+                for (int i = 0; i < maxLogs; i++) {
+                    JsonObject r = reportDocs.get(i);
+                    String name   = AwsApiClient.str(r, "name", "Unknown");
+                    String status = AwsApiClient.str(r, "status", "pending").toLowerCase();
+                    long created  = AwsApiClient.longVal(r, "createdAt");
+                    String date   = created > 0 ? fmt.format(new Date(created)) : "—";
                     String type;
                     switch (status) {
                         case "active":   type = "success"; break;
@@ -226,8 +213,7 @@ public class AdminOverviewFragment extends Fragment {
 
                 int announcementCount = 0;
                 try {
-                    announcementCount = (int) AppwriteHelper.listAllDocuments(
-                            db, AppwriteService.DB_ID, "announcements").getTotal();
+                    announcementCount = AwsApiClient.listAnnouncements().size();
                 } catch (Exception ignored) {}
 
                 final int fuTotal         = totalUsers;

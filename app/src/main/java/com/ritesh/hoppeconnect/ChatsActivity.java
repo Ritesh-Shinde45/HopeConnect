@@ -23,6 +23,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.gson.JsonObject;
 import com.ritesh.hoppeconnect.databinding.ActivityChatsBinding;
 
 import java.text.ParseException;
@@ -35,10 +36,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
-
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
 
 public class ChatsActivity extends AppCompatActivity {
 
@@ -67,8 +64,6 @@ public class ChatsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityChatsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-
-        AppwriteService.init(this);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         myUserId = prefs.getString("logged_in_user_id", null);
@@ -186,38 +181,28 @@ public class ChatsActivity extends AppCompatActivity {
     private void loadChats() {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                List<? extends Document<?>> docs =
-                        AppwriteHelper.getUserChats(db, myUserId).getDocuments();
+                List<JsonObject> docs = AwsApiClient.listChats(myUserId);
 
                 List<ChatItem> items = new ArrayList<>();
-                for (Document<?> doc : docs) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> data = (Map<String, Object>) doc.getData();
-
-                    String p1        = strVal(data, "participant1");
-                    String p2        = strVal(data, "participant2");
+                for (JsonObject data : docs) {
+                    String chatId    = AwsApiClient.str(data, "chatId", "");
+                    String p1        = AwsApiClient.str(data, "participant1", "");
+                    String p2        = AwsApiClient.str(data, "participant2", "");
                     String otherId   = myUserId.equals(p1) ? p2 : p1;
                     String otherName = myUserId.equals(p1)
-                            ? strVal(data, "participant2Name")
-                            : strVal(data, "participant1Name");
-                    String lastMsg   = strVal(data, "lastMessage");
-                    String lastTime  = strVal(data, "lastMessageTime");
-                    int unread = data.get("unread_" + myUserId) != null
-                            ? parseInt(data.get("unread_" + myUserId).toString()) : 0;
+                            ? AwsApiClient.str(data, "participant2Name", "User")
+                            : AwsApiClient.str(data, "participant1Name", "User");
+                    String lastMsg   = AwsApiClient.str(data, "lastMessage", "");
+                    String lastTime  = AwsApiClient.str(data, "lastMessageTime", "");
+                    int unread = AwsApiClient.intVal(data, "unread_" + myUserId);
 
-                   
-                    String updatedAt = doc.getUpdatedAt() != null
-                            ? doc.getUpdatedAt() : doc.getCreatedAt();
-
+                    String updatedAt = String.valueOf(AwsApiClient.longVal(data, "lastMessageAt"));
                     items.add(new ChatItem(
-                            doc.getId(), otherId, otherName,
+                            chatId, otherId, otherName,
                             lastMsg, lastTime, unread, updatedAt));
                 }
 
-               
-                Collections.sort(items, (a, b) ->
-                        b.updatedAt.compareTo(a.updatedAt));
+                Collections.sort(items, (a, b) -> b.updatedAt.compareTo(a.updatedAt));
 
                 runOnUiThread(() -> {
                     allChats.clear();
@@ -276,30 +261,21 @@ public class ChatsActivity extends AppCompatActivity {
                 if (query.length() < 2) return;
                 new Thread(() -> {
                     try {
-                        Databases db = AppwriteService.getDatabases();
-                        List<? extends Document<?>> docs =
-                                AppwriteHelper.listAllDocuments(
-                                        db, AppwriteService.DB_ID,
-                                        AppwriteService.COL_USERS).getDocuments();
+                        List<JsonObject> docs = AwsApiClient.listUsers("", query);
 
                         List<String> suggestions = new ArrayList<>();
                         nameToId.clear(); nameToFull.clear();
 
-                        for (Document<?> doc : docs) {
-                            if (doc.getId().equals(myUserId)) continue;
-                            @SuppressWarnings("unchecked")
-                            Map<String, Object> data = (Map<String, Object>) doc.getData();
-                            String name     = strVal(data, "name");
-                            String username = strVal(data, "username");
+                        for (JsonObject data : docs) {
+                            String uid = AwsApiClient.str(data, "userId", "");
+                            if (uid.equals(myUserId)) continue;
+                            String name     = AwsApiClient.str(data, "name", "");
+                            String username = AwsApiClient.str(data, "username", "");
                             String display  = name.isEmpty() ? username : name;
-                            String lq       = query.toLowerCase(Locale.ROOT);
-                            if (name.toLowerCase().contains(lq) ||
-                                    username.toLowerCase().contains(lq)) {
-                                String label = display + (username.isEmpty() ? "" : "  @" + username);
-                                suggestions.add(label);
-                                nameToId.put(label, doc.getId());
-                                nameToFull.put(label, display);
-                            }
+                            String label = display + (username.isEmpty() ? "" : "  @" + username);
+                            suggestions.add(label);
+                            nameToId.put(label, uid);
+                            nameToFull.put(label, display);
                         }
                         runOnUiThread(() -> {
                             suggestAdapter.clear();
@@ -364,8 +340,7 @@ public class ChatsActivity extends AppCompatActivity {
         }
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                String chatId = findOrCreateChat(db, targetId, targetName);
+                String chatId = findOrCreateChat(targetId, targetName);
                 runOnUiThread(() -> openChatRoom(chatId, targetId, targetName));
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this,
@@ -377,34 +352,24 @@ public class ChatsActivity extends AppCompatActivity {
     private void findUserAndStartChat(String usernameOrName) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                List<? extends Document<?>> docs =
-                        AppwriteHelper.findUserByField(
-                                db, AppwriteService.COL_USERS, "username", usernameOrName
-                        ).getDocuments();
-                if (docs.isEmpty())
-                    docs = AppwriteHelper.findUserByField(
-                            db, AppwriteService.COL_USERS, "name", usernameOrName
-                    ).getDocuments();
+                List<JsonObject> docs = AwsApiClient.listUsers("", usernameOrName);
 
                 if (docs.isEmpty()) {
                     runOnUiThread(() -> Toast.makeText(this,
                             "User \"" + usernameOrName + "\" not found", Toast.LENGTH_SHORT).show());
                     return;
                 }
-                Document<?> userDoc = docs.get(0);
-                String otherId = userDoc.getId();
-                @SuppressWarnings("unchecked")
-                Map<String, Object> ud = (Map<String, Object>) userDoc.getData();
-                String otherName = strVal(ud, "name");
-                if (otherName.isEmpty()) otherName = strVal(ud, "username");
+                JsonObject userDoc = docs.get(0);
+                String otherId = AwsApiClient.str(userDoc, "userId", "");
+                String otherName = AwsApiClient.str(userDoc, "name", "");
+                if (otherName.isEmpty()) otherName = AwsApiClient.str(userDoc, "username", "User");
 
                 if (otherId.equals(myUserId)) {
                     runOnUiThread(() -> Toast.makeText(this,
                             "Cannot chat with yourself", Toast.LENGTH_SHORT).show());
                     return;
                 }
-                String chatId    = findOrCreateChat(db, otherId, otherName);
+                String chatId    = findOrCreateChat(otherId, otherName);
                 String fChatId   = chatId;
                 String fName     = otherName;
                 String fId       = otherId;
@@ -418,31 +383,18 @@ public class ChatsActivity extends AppCompatActivity {
         }).start();
     }
 
-    private String findOrCreateChat(Databases db, String otherId, String otherName)
+    private String findOrCreateChat(String otherId, String otherName)
             throws Exception {
-        List<? extends Document<?>> existingChats =
-                AppwriteHelper.getUserChats(db, myUserId).getDocuments();
-        for (Document<?> c : existingChats) {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> cd = (Map<String, Object>) c.getData();
-            String p1 = strVal(cd, "participant1");
-            String p2 = strVal(cd, "participant2");
-            if ((p1.equals(myUserId) && p2.equals(otherId)) ||
-                    (p1.equals(otherId)  && p2.equals(myUserId)))
-                return c.getId();
-        }
-        String chatId = UUID.randomUUID().toString().replace("-", "").substring(0, 20);
         Map<String, Object> chatData = new HashMap<>();
         chatData.put("participant1",     myUserId);
         chatData.put("participant2",     otherId);
         chatData.put("participant1Name", myName);
         chatData.put("participant2Name", otherName);
-        chatData.put("participants",     myUserId + "," + otherId);
+        chatData.put("participants",     java.util.Arrays.asList(myUserId, otherId));
         chatData.put("lastMessage",      "");
         chatData.put("lastMessageTime",  "");
-        AppwriteHelper.createDocument(db, AppwriteService.DB_ID,
-                AppwriteService.COL_CHATS, chatId, chatData);
-        return chatId;
+        JsonObject created = AwsApiClient.createOrGetChat(chatData);
+        return AwsApiClient.str(created, "chatId", "");
     }
 
     private void openChatRoom(String chatId, String otherUserId, String otherName) {

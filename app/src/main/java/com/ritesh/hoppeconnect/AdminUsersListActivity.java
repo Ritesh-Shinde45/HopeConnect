@@ -15,13 +15,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
+import com.google.gson.JsonObject;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
 
 public class AdminUsersListActivity extends AppCompatActivity {
 
@@ -47,7 +46,6 @@ public class AdminUsersListActivity extends AppCompatActivity {
             getWindow().getDecorView()
                     .setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         }
-        AppwriteService.init(this);
 
         filterMode = getIntent().getStringExtra("filter");
         if (filterMode == null) filterMode = "all";
@@ -86,28 +84,18 @@ public class AdminUsersListActivity extends AppCompatActivity {
         swipeRefresh.setRefreshing(true);
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                List<? extends Document<?>> userDocs =
-                        AppwriteHelper.listAllDocuments(
-                                        db, AppwriteService.DB_ID, AppwriteService.COL_USERS)
-                                .getDocuments();
-
-                List<? extends Document<?>> reportDocs =
-                        AppwriteHelper.listAllDocuments(
-                                        db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS)
-                                .getDocuments();
+                List<JsonObject> userDocs = AwsApiClient.listUsers("", "");
+                List<JsonObject> reportDocs = AwsApiClient.listCases("all", null, null, 200);
 
                 Map<String, Integer> reportCount = new HashMap<>();
-                for (Document<?> rdoc : reportDocs) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> data = (Map<String, Object>) rdoc.getData();
-                    String uid = data.get("userId") != null ? data.get("userId").toString() : "";
+                for (JsonObject rdoc : reportDocs) {
+                    String uid = AwsApiClient.str(rdoc, "userId", AwsApiClient.str(rdoc, "reportedBy", ""));
                     if (!uid.isEmpty()) reportCount.put(uid, reportCount.getOrDefault(uid, 0) + 1);
                 }
 
                 List<UserModel> list = new ArrayList<>();
-                for (Document<?> doc : userDocs) {
-                    UserModel u = UserModel.fromDocument(doc);
+                for (JsonObject doc : userDocs) {
+                    UserModel u = AwsApiClient.toUserModel(doc);
                     u.reportCount = reportCount.getOrDefault(u.id, 0);
                     list.add(u);
                 }
@@ -141,11 +129,12 @@ public class AdminUsersListActivity extends AppCompatActivity {
     private void setStatus(UserModel u, String newStatus) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
                 Map<String, Object> update = new HashMap<>();
                 update.put("status", newStatus);
-                AppwriteHelper.updateDocument(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_USERS, u.id, update);
+                boolean susp = "suspended".equalsIgnoreCase(newStatus) || "blocked".equalsIgnoreCase(newStatus);
+                update.put("isBlocked", susp);
+                update.put("blocked", susp);
+                AwsApiClient.updateUser(u.id, update);
                 u.status = newStatus;
                 runOnUiThread(() -> {
                     applyFilter();

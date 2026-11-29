@@ -22,14 +22,12 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.chip.Chip;
 import com.google.android.material.tabs.TabLayout;
+import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
 
 public class AdminAllReportsFragment extends Fragment {
 
@@ -135,14 +133,9 @@ public class AdminAllReportsFragment extends Fragment {
 
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                List<? extends Document<?>> docs =
-                        AppwriteHelper.listAllDocuments(
-                                        db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS)
-                                .getDocuments();
-
+                List<JsonObject> docs = AwsApiClient.listCases("all", null, null, 200);
                 List<AdminReportModel> list = new ArrayList<>();
-                for (Document<?> doc : docs) list.add(AdminReportModel.fromDocument(doc));
+                for (JsonObject doc : docs) list.add(AwsApiClient.toAdminReportModel(doc));
 
                 if (getActivity() == null) return;
                 getActivity().runOnUiThread(() -> {
@@ -180,12 +173,9 @@ public class AdminAllReportsFragment extends Fragment {
     private void changeStatus(AdminReportModel r, String newStatus, int pos) {
         new Thread(() -> {
             try {
-
-                Databases db = AppwriteService.getDatabases();
                 Map<String, Object> update = new HashMap<>();
                 update.put("status", newStatus);
-                AppwriteHelper.updateDocument(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS, r.id, update);
+                AwsApiClient.updateCase(r.id, update);
                 r.status = newStatus;
                 if (getActivity() == null) return;
                 getActivity().runOnUiThread(() -> {

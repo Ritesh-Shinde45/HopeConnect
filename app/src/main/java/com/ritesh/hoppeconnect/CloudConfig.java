@@ -7,16 +7,12 @@ import android.content.Context;
  */
 public final class CloudConfig {
 
-    public static final String BACKEND_APPWRITE = "appwrite";
-    public static final String BACKEND_AWS      = "aws";
+    public static final String BACKEND_AWS = "aws";
 
     private CloudConfig() {}
 
     public static String getBackendProvider(Context context) {
-        String provider = BuildConfig.BACKEND_PROVIDER;
-        return (provider != null && !provider.trim().isEmpty())
-                ? provider.trim().toLowerCase()
-                : BACKEND_APPWRITE;
+        return BACKEND_AWS;
     }
 
     public static String getAwsEndpoint(Context context) {
@@ -24,8 +20,12 @@ public final class CloudConfig {
     }
 
     public static boolean isAwsEnabled(Context context) {
-        return BACKEND_AWS.equalsIgnoreCase(getBackendProvider(context))
-                && !getAwsEndpoint(context).isEmpty();
+        return !getAwsEndpoint(context).isEmpty();
+    }
+
+    public static boolean isAdminEmail(String email) {
+        return email != null && !BuildConfig.ADMIN_EMAIL.isEmpty()
+                && BuildConfig.ADMIN_EMAIL.equalsIgnoreCase(email.trim());
     }
 
     public static String normalizeEndpoint(String raw) {

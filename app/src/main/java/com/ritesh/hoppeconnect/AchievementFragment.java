@@ -15,14 +15,12 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.gson.JsonObject;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
 
 public class AchievementFragment extends Fragment implements SearchableFragment {
 
@@ -81,32 +79,21 @@ public class AchievementFragment extends Fragment implements SearchableFragment 
 
         new Thread(() -> {
             try {
-                AppwriteService.init(requireContext());
-                Databases db = AppwriteService.getDatabases();
-
-                List<? extends Document<?>> docs =
-                        AppwriteHelper.listAllDocuments(
-                                db,
-                                AppwriteService.DB_ID,
-                                AppwriteService.COL_HELPS
-                        ).getDocuments();
+                List<JsonObject> docs = AwsApiClient.listHelps(null, null, null);
 
                 List<HelpModel> list      = new ArrayList<>();
-                Set<String>     helperIds = new HashSet<>();  // unique helper users
-                int             resolved  = 0;                // entries with resolvedAt set
+                Set<String>     helperIds = new HashSet<>();
+                int             resolved  = 0;
 
-                for (Document<?> doc : docs) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> data = (Map<String, Object>) doc.getData();
-
+                for (JsonObject doc : docs) {
                     HelpModel h = new HelpModel();
-                    h.id            = doc.getId();
-                    h.watcherUserId = s(data, "watcherUserId");
-                    h.watcherName   = s(data, "watcherName");
-                    h.reportName    = s(data, "reportName");
-                    h.reportId      = s(data, "reportId");
-                    h.resolvedAt    = s(data, "resolvedAt");
-                    h.message       = s(data, "message");
+                    h.id            = AwsApiClient.str(doc, "helpId", "");
+                    h.watcherUserId = AwsApiClient.str(doc, "watcherUserId", AwsApiClient.str(doc, "helperId", ""));
+                    h.watcherName   = AwsApiClient.str(doc, "watcherName", AwsApiClient.str(doc, "helperName", ""));
+                    h.reportName    = AwsApiClient.str(doc, "reportName", "");
+                    h.reportId      = AwsApiClient.str(doc, "reportId", "");
+                    h.resolvedAt    = AwsApiClient.str(doc, "resolvedAt", "");
+                    h.message       = AwsApiClient.str(doc, "message", AwsApiClient.str(doc, "description", ""));
                     list.add(h);
 
                     if (!h.resolvedAt.isEmpty()) resolved++;
@@ -187,11 +174,5 @@ public class AchievementFragment extends Fragment implements SearchableFragment 
     public void onSearch(String query) {
         searchQuery = (query == null) ? "" : query.trim();
         applyFilter();
-    }
-
-
-    private String s(Map<String, Object> m, String k) {
-        Object v = m.get(k);
-        return v != null ? v.toString() : "";
     }
 }

@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.chip.Chip;
+import com.google.gson.JsonObject;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -24,10 +25,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
-
-import io.appwrite.Query;
-import io.appwrite.services.Databases;
 
 /**
  * Phase 2: In-App Police Command Portal for case triage, FIR verification,
@@ -55,7 +52,6 @@ public class PoliceDashboardActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_police_dashboard);
         ThemeHelper.applyStatusBarAppearance(this, false);
-        AppwriteService.init(this);
         caseRepo = CaseRepositoryFactory.create(this);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -82,7 +78,7 @@ public class PoliceDashboardActivity extends AppCompatActivity {
         swipeRefresh   = findViewById(R.id.policeSwipeRefresh);
 
         String badgeText = badgeId.isEmpty() ? stationName : stationName + " • Badge " + badgeId;
-        badgeText += CloudConfig.isAwsEnabled(this) ? " • AWS" : " • Appwrite";
+        badgeText += " • AWS";
         tvStationBadge.setText(badgeText);
 
         findViewById(R.id.ivPoliceBack).setOnClickListener(v -> finish());
@@ -160,14 +156,15 @@ public class PoliceDashboardActivity extends AppCompatActivity {
         // Count pending sighting leads
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                long count = AppwriteHelper.listDocuments(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_SIGHTINGS,
-                        java.util.Collections.singletonList(Query.Companion.equal("status", "pending"))
-                ).getTotal();
+                List<JsonObject> sightings = AwsApiClient.listSightings(null, null);
+                long count = 0;
+                for (JsonObject s : sightings) {
+                    if ("pending".equalsIgnoreCase(AwsApiClient.str(s, "status", ""))) count++;
+                }
+                final long finalCount = count;
                 runOnUiThread(() -> {
                     if (!isDestroyed() && !isFinishing() && tvKpiSightings != null) {
-                        tvKpiSightings.setText(String.valueOf(count));
+                        tvKpiSightings.setText(String.valueOf(finalCount));
                     }
                 });
             } catch (Exception ignored) {}
@@ -243,14 +240,14 @@ public class PoliceDashboardActivity extends AppCompatActivity {
     private void verifyAndApproveCase(ReportModel model, String firNumber) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
                 String updatedDesc = PoliceUtils.formatOfficialFirDescription(
                         stationName, firNumber, model.description);
                 Map<String, Object> update = new HashMap<>();
                 update.put("status", "active");
                 update.put("description", updatedDesc);
-                AppwriteHelper.updateDocument(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS, model.id, update);
+                if (!firNumber.isEmpty()) update.put("firNumber", firNumber);
+                update.put("policeStation", stationName);
+                AwsApiClient.updateCase(model.id, update);
 
                 // Notify reporter if available
                 if (model.userId != null && !model.userId.isEmpty()) {
@@ -265,10 +262,7 @@ public class PoliceDashboardActivity extends AppCompatActivity {
                         notif.put("sentAt", new SimpleDateFormat("dd MMM yyyy, hh:mm a",
                                 Locale.getDefault()).format(new Date()));
                         notif.put("isRead", false);
-                        AppwriteHelper.createDocument(db, AppwriteService.DB_ID,
-                                AppwriteService.COL_NOTIFICATIONS,
-                                UUID.randomUUID().toString().replace("-", "").substring(0, 20),
-                                notif);
+                        AwsApiClient.createNotification(notif);
                     } catch (Exception ignored) {}
                 }
 
@@ -346,25 +340,18 @@ public class PoliceDashboardActivity extends AppCompatActivity {
         Toast.makeText(this, "Loading sighting & CCTV leads…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                List<? extends io.appwrite.models.Document<?>> docs = AppwriteHelper.listDocuments(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_SIGHTINGS,
-                        java.util.Arrays.asList(
-                                Query.Companion.orderDesc("$createdAt"),
-                                Query.Companion.limit(20)
-                        )
-                ).getDocuments();
+                List<JsonObject> docs = AwsApiClient.listSightings(null, null);
 
                 List<String> lines = new ArrayList<>();
                 List<String> reportIds = new ArrayList<>();
-                for (io.appwrite.models.Document<?> doc : docs) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> d = (Map<String, Object>) doc.getData();
-                    String rName = d.get("reportName") != null ? d.get("reportName").toString() : "Unknown";
-                    String loc = d.get("watcherLocation") != null ? d.get("watcherLocation").toString() : "Location N/A";
-                    String who = d.get("watcherName") != null ? d.get("watcherName").toString() : "Watcher";
-                    String st = d.get("status") != null ? d.get("status").toString() : "pending";
-                    String rid = d.get("reportId") != null ? d.get("reportId").toString() : "";
+                int count = 0;
+                for (JsonObject d : docs) {
+                    if (++count > 20) break;
+                    String rName = AwsApiClient.str(d, "reportName", "Unknown");
+                    String loc = AwsApiClient.str(d, "watcherLocation", AwsApiClient.str(d, "location", "Location N/A"));
+                    String who = AwsApiClient.str(d, "watcherName", AwsApiClient.str(d, "reporterName", "Watcher"));
+                    String st = AwsApiClient.str(d, "status", "pending");
+                    String rid = AwsApiClient.str(d, "reportId", "");
                     lines.add("[" + st.toUpperCase(Locale.ROOT) + "] " + rName + " — " + loc + " (by " + who + ")");
                     reportIds.add(rid);
                 }

@@ -17,20 +17,17 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import com.google.gson.JsonObject;
+
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
-
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
 
 public class AdminAnnouncementActivity extends AppCompatActivity {
 
-    private static final String TAG               = "AdminAnnouncementAct";
-    private static final String COL_ANNOUNCEMENTS = "announcements";
+    private static final String TAG = "AdminAnnouncementAct";
 
     private EditText etTitle, etMessage;
     private Spinner spinnerAudience;
@@ -46,7 +43,6 @@ public class AdminAnnouncementActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.admin_announcement);
-        AppwriteService.init(this);
 
        
         etTitle            = findViewById(R.id.et_announcement_title);
@@ -96,19 +92,13 @@ public class AdminAnnouncementActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-
                 Map<String, Object> data = new HashMap<>();
                 data.put("title",    title);
                 data.put("message",  message);
                 data.put("audience", audience);
                 data.put("sentAt",   sentAt);
 
-                String docId = UUID.randomUUID().toString()
-                        .replace("-", "").substring(0, 20);
-
-                AppwriteHelper.createDocument(
-                        db, AppwriteService.DB_ID, COL_ANNOUNCEMENTS, docId, data);
+                AwsApiClient.createAnnouncement(data);
 
                 runOnUiThread(() -> {
                     progressExport.setVisibility(View.GONE);
@@ -136,19 +126,13 @@ public class AdminAnnouncementActivity extends AppCompatActivity {
     private void loadSentAnnouncements() {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                List<? extends Document<?>> docs =
-                        AppwriteHelper.listAllDocuments(
-                                        db, AppwriteService.DB_ID, COL_ANNOUNCEMENTS)
-                                .getDocuments();
+                List<JsonObject> docs = AwsApiClient.listAnnouncements();
 
                 List<AnnouncementItem> list = new ArrayList<>();
-                for (Document<?> doc : docs) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> d = (Map<String, Object>) doc.getData();
-                    String t  = d.get("title")    != null ? d.get("title").toString()    : "";
-                    String au = d.get("audience") != null ? d.get("audience").toString() : "";
-                    String sa = d.get("sentAt")   != null ? d.get("sentAt").toString()   : "";
+                for (JsonObject d : docs) {
+                    String t  = AwsApiClient.str(d, "title", "");
+                    String au = AwsApiClient.str(d, "audience", "");
+                    String sa = AwsApiClient.str(d, "sentAt", "");
                     list.add(new AnnouncementItem(t, au, sa));
                 }
 

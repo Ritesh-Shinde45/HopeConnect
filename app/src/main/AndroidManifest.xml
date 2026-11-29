@@ -5,7 +5,7 @@
 
     <!--
         No SEND_SMS / RECEIVE_SMS needed.
-        Verification is done via Appwrite email — no device SIM required.
+        Authentication and alerts use HopeConnect AWS cloud services.
     -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

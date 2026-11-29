@@ -18,12 +18,9 @@ import androidx.appcompat.widget.SwitchCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.imageview.ShapeableImageView;
+import com.google.gson.JsonObject;
 
 import java.util.List;
-import java.util.Map;
-
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
 
 import static android.content.Context.MODE_PRIVATE;
 
@@ -107,22 +104,17 @@ public class AdminSettingsFragment extends Fragment {
         SharedPreferences prefs = requireContext().getSharedPreferences(PREFS, MODE_PRIVATE);
         String cachedName = prefs.getString("logged_in_name", "Admin");
         txtName.setText(cachedName);
-        txtEmail.setText(AppwriteService.ADMIN_EMAIL);
+        txtEmail.setText(BuildConfig.ADMIN_EMAIL);
         txtRole.setText("Administrator");
 
-       
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                List<? extends Document<?>> docs =
-                        AppwriteHelper.listAllDocuments(db, AppwriteService.DB_ID, AppwriteService.COL_ADMINS)
-                                .getDocuments();
+                List<JsonObject> docs = AwsApiClient.listUsers("admin", "");
                 if (docs.isEmpty() || getActivity() == null) return;
 
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) docs.get(0).getData();
-                String name  = data.get("name")  != null ? data.get("name").toString()  : "Admin";
-                String email = data.get("email") != null ? data.get("email").toString() : AppwriteService.ADMIN_EMAIL;
+                JsonObject data = docs.get(0);
+                String name  = AwsApiClient.str(data, "name", "Admin");
+                String email = AwsApiClient.str(data, "email", BuildConfig.ADMIN_EMAIL);
 
                 getActivity().runOnUiThread(() -> {
                     txtName.setText(name);
@@ -144,17 +136,7 @@ public class AdminSettingsFragment extends Fragment {
     }
 
     private void performLogout() {
-       
         requireContext().getSharedPreferences(PREFS, MODE_PRIVATE).edit().clear().apply();
-
-       
-        new Thread(() -> {
-            try {
-                AppwriteHelper.deleteCurrentSession(AppwriteService.getAccount());
-            } catch (Exception e) {
-                Log.w(TAG, "Session delete failed: " + e.getMessage());
-            }
-        }).start();
 
         Intent i = new Intent(getContext(), LoginActivity.class);
         i.putExtra("explicit_login", true);

@@ -17,26 +17,21 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.tabs.TabLayout;
+import com.google.gson.JsonObject;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
-
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
 
 public class NotificationActivity extends AppCompatActivity {
 
-    private static final String TAG               = "NotificationActivity";
-    private static final String PREFS             = "hoppe_prefs";
-    private static final String COL_ANNOUNCEMENTS = "announcements";
+    private static final String TAG   = "NotificationActivity";
+    private static final String PREFS = "hoppe_prefs";
 
     private RecyclerView rv;
     private ProgressBar  progress;
@@ -58,8 +53,6 @@ public class NotificationActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_notification);
-
-        AppwriteService.init(this);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         myUserId = prefs.getString("logged_in_user_id", "");
@@ -143,12 +136,10 @@ public class NotificationActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                loadAnnouncements(db);
-                loadApprovedReports(db);
-                if (!myUserId.isEmpty()) loadMyReports(db);
+                loadAnnouncements();
+                loadApprovedReports();
+                if (!myUserId.isEmpty()) loadMyReports();
 
-               
                 sortByTime(allAnnouncements);
                 sortByTime(allReports);
                 sortByTime(myReports);
@@ -171,41 +162,26 @@ public class NotificationActivity extends AppCompatActivity {
         }).start();
     }
 
-    
     private void sortByTime(List<NotificationModel> list) {
-        Collections.sort(list, (a, b) -> {
-            long ta = parseTimestamp(a.time);
-            long tb = parseTimestamp(b.time);
-            return Long.compare(tb, ta);
-        });
+        Collections.sort(list, (a, b) -> Long.compare(parseTimestamp(b.time), parseTimestamp(a.time)));
     }
 
-    
     private long parseTimestamp(String raw) {
         return DateUtils.parseIsoMillis(raw);
     }
 
-   
-    private void loadAnnouncements(Databases db) {
+    private void loadAnnouncements() {
         try {
-            List<? extends Document<?>> docs =
-                    AppwriteHelper.listDocuments(
-                            db, AppwriteService.DB_ID, COL_ANNOUNCEMENTS,
-                            Arrays.asList(
-                                    io.appwrite.Query.Companion.orderDesc("$createdAt"),
-                                    io.appwrite.Query.Companion.limit(30)
-                            )).getDocuments();
-
-            for (Document<?> doc : docs) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-                String title    = s(data, "title",    "Announcement");
-                String message  = s(data, "message",  "");
-                String audience = s(data, "audience", "All Users");
-                String sentAt   = s(data, "sentAt",   doc.getCreatedAt());
+            List<JsonObject> docs = AwsApiClient.listAnnouncements();
+            for (JsonObject doc : docs) {
+                String id       = AwsApiClient.str(doc, "announcementId", "");
+                String title    = AwsApiClient.str(doc, "title",    "Announcement");
+                String message  = AwsApiClient.str(doc, "message",  "");
+                String audience = AwsApiClient.str(doc, "audience", "All Users");
+                String sentAt   = AwsApiClient.str(doc, "sentAt",   formatMs(AwsApiClient.longVal(doc, "createdAt")));
 
                 allAnnouncements.add(new NotificationModel(
-                        doc.getId(), title,
+                        id, title,
                         message + (audience.isEmpty() ? "" : "  •  To: " + audience),
                         sentAt, "", false,
                         NotificationModel.TYPE_ANNOUNCEMENT));
@@ -215,33 +191,23 @@ public class NotificationActivity extends AppCompatActivity {
         }
     }
 
-   
-    private void loadApprovedReports(Databases db) {
+    private void loadApprovedReports() {
         try {
-            List<? extends Document<?>> docs =
-                    AppwriteHelper.listDocuments(
-                            db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS,
-                            Arrays.asList(
-                                    io.appwrite.Query.Companion.equal("status", "active"),
-                                    io.appwrite.Query.Companion.orderDesc("$createdAt"),
-                                    io.appwrite.Query.Companion.limit(50)
-                            )).getDocuments();
-
-            for (Document<?> doc : docs) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-                String name     = s(data, "name",     "Unknown");
-                String location = s(data, "location", "");
-                String gender   = s(data, "gender",   "");
-                String iso      = doc.getCreatedAt();
+            List<JsonObject> docs = AwsApiClient.listCases("active", null, null, 50);
+            for (JsonObject doc : docs) {
+                String id       = AwsApiClient.str(doc, "reportId", "");
+                String name     = AwsApiClient.str(doc, "name",     "Unknown");
+                String location = AwsApiClient.str(doc, "lastSeenLocation", AwsApiClient.str(doc, "location", ""));
+                String gender   = AwsApiClient.str(doc, "gender",   "");
+                long createdAt  = AwsApiClient.longVal(doc, "createdAt");
                 String body     = name
                         + (gender.isEmpty()   ? "" : " • " + gender)
                         + (location.isEmpty() ? "" : " • " + location);
 
                 allReports.add(new NotificationModel(
-                        doc.getId(),
+                        id,
                         "New approved missing person",
-                        body, formatTime(iso), extractPhoto(data), false,
+                        body, formatMs(createdAt), extractPhoto(doc), false,
                         NotificationModel.TYPE_REPORT));
             }
         } catch (Exception e) {
@@ -249,25 +215,15 @@ public class NotificationActivity extends AppCompatActivity {
         }
     }
 
-   
-    private void loadMyReports(Databases db) {
+    private void loadMyReports() {
         try {
-            List<? extends Document<?>> myReportDocs =
-                    AppwriteHelper.listDocuments(
-                            db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS,
-                            Arrays.asList(
-                                    io.appwrite.Query.Companion.equal("userId", myUserId),
-                                    io.appwrite.Query.Companion.orderDesc("$createdAt"),
-                                    io.appwrite.Query.Companion.limit(30)
-                            )).getDocuments();
-
-            for (Document<?> doc : myReportDocs) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-                String name     = s(data, "name",   "Unknown");
-                String status   = s(data, "status", "pending");
-                String iso      = doc.getCreatedAt();
-                String photoUrl = extractPhoto(data);
+            List<JsonObject> myReportDocs = AwsApiClient.listCases("all", myUserId, null, 40);
+            for (JsonObject doc : myReportDocs) {
+                String id       = AwsApiClient.str(doc, "reportId", "");
+                String name     = AwsApiClient.str(doc, "name",   "Unknown");
+                String status   = AwsApiClient.str(doc, "status", "pending");
+                long createdAt  = AwsApiClient.longVal(doc, "createdAt");
+                String photoUrl = extractPhoto(doc);
 
                 String  title;
                 String  body;
@@ -297,46 +253,32 @@ public class NotificationActivity extends AppCompatActivity {
                 }
 
                 myReports.add(new NotificationModel(
-                        doc.getId(), title, body,
-                        formatTime(iso), photoUrl, !isUnread,
+                        id, title, body,
+                        formatMs(createdAt), photoUrl, !isUnread,
                         NotificationModel.TYPE_MY_REPORT));
             }
 
-            loadSightingNotifications(db);
-
+            loadSightingNotifications();
         } catch (Exception e) {
             Log.w(TAG, "loadMyReports: " + e.getMessage());
         }
     }
 
-   
-    private void loadSightingNotifications(Databases db) {
+    private void loadSightingNotifications() {
         try {
-            List<? extends Document<?>> notifDocs =
-                    AppwriteHelper.listDocuments(
-                            db, AppwriteService.DB_ID, "notifications",
-                            Arrays.asList(
-                                    io.appwrite.Query.Companion.equal("userId", myUserId),
-                                    io.appwrite.Query.Companion.equal("type", "sighting"),
-                                    io.appwrite.Query.Companion.orderDesc("$createdAt"),
-                                    io.appwrite.Query.Companion.limit(30)
-                            )).getDocuments();
-
-            for (Document<?> doc : notifDocs) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
-
-                String title         = s(data, "title",           "👀 Sighting Report");
-                String message       = s(data, "message",         "");
-                String sentAt        = s(data, "sentAt",          doc.getCreatedAt());
-                String watcherUserId = s(data, "watcherUserId",   "");
-                String watcherName   = s(data, "watcherName",     "");
-                String watcherPhone  = s(data, "watcherPhone",    "");
-                String watcherLoc    = s(data, "watcherLocation", "");
-                String reportId      = s(data, "reportId",        "");
-                String sightingId    = s(data, "sightingId",      "");
-                boolean isRead       = Boolean.parseBoolean(s(data, "isRead",   "false"));
-                boolean resolved     = Boolean.parseBoolean(s(data, "resolved", "false"));
+            List<JsonObject> notifDocs = AwsApiClient.listNotifications(myUserId, "sighting", 30);
+            for (JsonObject doc : notifDocs) {
+                String title         = AwsApiClient.str(doc, "title",           "👀 Sighting Report");
+                String message       = AwsApiClient.str(doc, "message",         "");
+                String sentAt        = AwsApiClient.str(doc, "sentAt",          formatMs(AwsApiClient.longVal(doc, "createdAt")));
+                String watcherUserId = AwsApiClient.str(doc, "watcherUserId",   "");
+                String watcherName   = AwsApiClient.str(doc, "watcherName",     "");
+                String watcherPhone  = AwsApiClient.str(doc, "watcherPhone",    "");
+                String watcherLoc    = AwsApiClient.str(doc, "watcherLocation", "");
+                String reportId      = AwsApiClient.str(doc, "reportId",        "");
+                String sightingId    = AwsApiClient.str(doc, "sightingId",      "");
+                boolean isRead       = AwsApiClient.boolVal(doc, "isRead");
+                boolean resolved     = AwsApiClient.boolVal(doc, "resolved");
 
                 String body = message.isEmpty()
                         ? watcherName + " saw them at: " + watcherLoc : message;
@@ -355,7 +297,7 @@ public class NotificationActivity extends AppCompatActivity {
                             followUpId,
                             "❓ Did " + watcherName + "'s help resolve the case?",
                             "Tap Yes if they helped you find "
-                                    + s(data, "reportName", "the person")
+                                    + AwsApiClient.str(doc, "reportName", "the person")
                                     + ", or No if not.",
                             sentAt, "", false,
                             NotificationModel.TYPE_MY_REPORT));
@@ -408,7 +350,6 @@ public class NotificationActivity extends AppCompatActivity {
                                            String reportId) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
                 String ts = new SimpleDateFormat("dd MMM yyyy, hh:mm a",
                         Locale.getDefault()).format(new Date());
                 SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -418,31 +359,27 @@ public class NotificationActivity extends AppCompatActivity {
                 Map<String, Object> sightingUpdate = new HashMap<>();
                 sightingUpdate.put("status",   "resolved");
                 sightingUpdate.put("resolved", true);
-                AppwriteHelper.updateDocument(db, AppwriteService.DB_ID,
-                        AppwriteService.COL_SIGHTINGS, sightingId, sightingUpdate);
+                AwsApiClient.patch("/sightings/" + AwsApiClient.enc(sightingId), sightingUpdate);
 
                 if (!reportId.isEmpty()) {
                     try {
                         Map<String, Object> reportUpdate = new HashMap<>();
                         reportUpdate.put("status", "found");
-                        AppwriteHelper.updateDocument(db, AppwriteService.DB_ID,
-                                AppwriteService.COL_REPORTS, reportId, reportUpdate);
+                        AwsApiClient.updateCase(reportId, reportUpdate);
                     } catch (Exception re) {
                         Log.w(TAG, "Could not update report status: " + re.getMessage());
                     }
                 }
 
-                String helpId = UUID.randomUUID().toString().replace("-", "").substring(0, 20);
                 Map<String, Object> helpData = new HashMap<>();
                 helpData.put("watcherUserId",  watcherUserId);
+                helpData.put("helperId",       watcherUserId);
                 helpData.put("reporterUserId", myUid);
                 helpData.put("reportId",       reportId);
                 helpData.put("resolvedAt",     ts);
                 helpData.put("message",        "Helped locate a missing person reported by " + myName);
-                AppwriteHelper.createDocument(db, AppwriteService.DB_ID,
-                        AppwriteService.COL_HELPS, helpId, helpData);
+                AwsApiClient.createHelp(helpData);
 
-                String notifId = UUID.randomUUID().toString().replace("-", "").substring(0, 20);
                 Map<String, Object> notifData = new HashMap<>();
                 notifData.put("userId",   watcherUserId);
                 notifData.put("type",     "help_confirmed");
@@ -451,8 +388,7 @@ public class NotificationActivity extends AppCompatActivity {
                 notifData.put("sentAt",   ts);
                 notifData.put("isRead",   false);
                 notifData.put("reportId", reportId);
-                AppwriteHelper.createDocument(db, AppwriteService.DB_ID,
-                        "notifications", notifId, notifData);
+                AwsApiClient.createNotification(notifData);
 
                 runOnUiThread(() -> {
                     Toast.makeText(this, "✅ Watcher notified!", Toast.LENGTH_LONG).show();
@@ -472,9 +408,7 @@ public class NotificationActivity extends AppCompatActivity {
             try {
                 Map<String, Object> update = new HashMap<>();
                 update.put("resolved", true);
-                AppwriteHelper.updateDocument(AppwriteService.getDatabases(),
-                        AppwriteService.DB_ID, AppwriteService.COL_SIGHTINGS,
-                        sightingId, update);
+                AwsApiClient.patch("/sightings/" + AwsApiClient.enc(sightingId), update);
             } catch (Exception e) {
                 Log.w(TAG, "markFollowUpAnswered: " + e.getMessage());
             }
@@ -511,29 +445,14 @@ public class NotificationActivity extends AppCompatActivity {
     }
 
    
-    private String extractPhoto(Map<String, Object> data) {
-        Object pf = data.get("photoUrls");
-        if (pf instanceof List && !((List<?>) pf).isEmpty()) {
-            String raw = ((List<?>) pf).get(0).toString();
-            return raw.contains("project=")
-                    ? raw : raw + "?project=" + AppwriteService.PROJECT_ID;
-        }
-        return "";
+    private String extractPhoto(JsonObject data) {
+        List<String> urls = AwsApiClient.strList(data, "photoUrls");
+        if (!urls.isEmpty()) return urls.get(0);
+        return AwsApiClient.resolveMediaUrl(AwsApiClient.str(data, "photoUrl", ""));
     }
 
-    private String formatTime(String iso) {
-        if (iso == null || iso.length() < 10) return "—";
-        long ms = DateUtils.parseIsoMillis(iso);
-        if (ms <= 0) return iso.substring(0, 10);
+    private String formatMs(long ms) {
+        if (ms <= 0) return "—";
         return new SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()).format(new Date(ms));
-    }
-
-    private String s(Map<String, Object> m, String key, String def) {
-        Object v = m.get(key);
-        return (v != null && !v.toString().isEmpty()) ? v.toString() : def;
-    }
-
-    private String s(Map<String, Object> m, String key) {
-        return s(m, key, "");
     }
 }

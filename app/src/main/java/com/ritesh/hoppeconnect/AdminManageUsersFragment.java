@@ -26,9 +26,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
-
 public class AdminManageUsersFragment extends Fragment {
 
     private static final String TAG = "AdminManageUsersFrag";
@@ -95,29 +92,18 @@ public class AdminManageUsersFragment extends Fragment {
 
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                List<? extends Document<?>> docs =
-                        AppwriteHelper.listAllDocuments(db, AppwriteService.DB_ID, AppwriteService.COL_USERS)
-                                .getDocuments();
+                List<com.google.gson.JsonObject> docs = AwsApiClient.listUsers("", "");
+                List<com.google.gson.JsonObject> reportDocs = AwsApiClient.listCases("all", null, null, 200);
 
-               
-                List<? extends Document<?>> reportDocs =
-                        AppwriteHelper.listAllDocuments(db, AppwriteService.DB_ID, AppwriteService.COL_REPORTS)
-                                .getDocuments();
-
-               
                 Map<String, Integer> reportCount = new HashMap<>();
-                for (Document<?> rdoc : reportDocs) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> data = (Map<String, Object>) rdoc.getData();
-                    Object uidObj = data.get("userId") != null ? data.get("userId") : data.get("reportedBy");
-                    String uid = uidObj != null ? uidObj.toString() : "";
+                for (com.google.gson.JsonObject rdoc : reportDocs) {
+                    String uid = AwsApiClient.str(rdoc, "userId", AwsApiClient.str(rdoc, "reportedBy", ""));
                     if (!uid.isEmpty()) reportCount.put(uid, reportCount.getOrDefault(uid, 0) + 1);
                 }
 
                 List<UserModel> list = new ArrayList<>();
-                for (Document<?> doc : docs) {
-                    UserModel u = UserModel.fromDocument(doc);
+                for (com.google.gson.JsonObject doc : docs) {
+                    UserModel u = AwsApiClient.toUserModel(doc);
                     u.reportCount = reportCount.getOrDefault(u.id, 0);
                     list.add(u);
                 }
@@ -157,12 +143,12 @@ public class AdminManageUsersFragment extends Fragment {
     private void setUserStatus(UserModel u, String newStatus, int pos) {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
                 Map<String, Object> update = new HashMap<>();
                 update.put("status", newStatus);
-                AppwriteHelper.updateDocument(
-                        db, AppwriteService.DB_ID, AppwriteService.COL_USERS, u.id, update
-                );
+                boolean susp = "suspended".equalsIgnoreCase(newStatus) || "blocked".equalsIgnoreCase(newStatus);
+                update.put("isBlocked", susp);
+                update.put("blocked", susp);
+                AwsApiClient.updateUser(u.id, update);
                 u.status = newStatus;
                 if (getActivity() == null) return;
                 getActivity().runOnUiThread(() -> {

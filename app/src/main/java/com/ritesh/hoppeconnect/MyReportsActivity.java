@@ -11,17 +11,13 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.StaggeredGridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.StaggeredGridLayoutManager;
+
+import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-
-import io.appwrite.Query;
-import io.appwrite.coroutines.CoroutineCallback;
-import io.appwrite.models.DocumentList;
-import io.appwrite.services.Databases;
 
 public class MyReportsActivity extends AppCompatActivity {
 
@@ -41,8 +37,6 @@ public class MyReportsActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_my_reports);
-
-        AppwriteService.init(this);
 
         SharedPreferences prefs = getSharedPreferences("hoppe_prefs", MODE_PRIVATE);
         currentUserId = prefs.getString("logged_in_user_id", null);
@@ -80,51 +74,28 @@ public class MyReportsActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
+                List<JsonObject> docs = AwsApiClient.listCases("all", currentUserId, null, 100);
+                List<ReportModel> loaded = new ArrayList<>();
+                for (JsonObject doc : docs) {
+                    loaded.add(AwsApiClient.toReportModel(doc));
+                }
 
-                List<String> queries = new ArrayList<>();
-                queries.add(Query.Companion.equal("userId", currentUserId));
-                queries.add(Query.Companion.orderDesc("$createdAt"));
-
-                db.listDocuments(
-                        AppwriteService.DB_ID,
-                        "reports",
-                        queries,
-                        new CoroutineCallback<DocumentList<Map<String, Object>>>(
-                                (result, error) -> {
-                                    runOnUiThread(() -> progressBar.setVisibility(View.GONE));
-
-                                    if (error != null) {
-                                        Log.e(TAG, "load error: " + error.getMessage(), error);
-                                        runOnUiThread(() -> {
-                                            tvEmpty.setVisibility(View.VISIBLE);
-                                            tvEmpty.setText("Failed to load reports.");
-                                        });
-                                        return;
-                                    }
-
-                                    reports.clear();
-                                    for (io.appwrite.models.Document<Map<String, Object>> doc
-                                            : result.getDocuments()) {
-                                        reports.add(MissedFragment.parseDocument(
-                                                doc.getId(), doc.getData()));
-                                    }
-
-                                    runOnUiThread(() -> {
-                                        adapter.notifyDataSetChanged();
-                                        tvEmpty.setVisibility(
-                                                reports.isEmpty() ? View.VISIBLE : View.GONE);
-                                        if (reports.isEmpty()) {
-                                            tvEmpty.setText("You haven't submitted any reports yet.");
-                                        }
-                                    });
-                                })
-                );
-
+                runOnUiThread(() -> {
+                    progressBar.setVisibility(View.GONE);
+                    reports.clear();
+                    reports.addAll(loaded);
+                    adapter.notifyDataSetChanged();
+                    tvEmpty.setVisibility(reports.isEmpty() ? View.VISIBLE : View.GONE);
+                    if (reports.isEmpty()) {
+                        tvEmpty.setText("You haven't submitted any reports yet.");
+                    }
+                });
             } catch (Exception e) {
                 Log.e(TAG, "exception: " + e.getMessage(), e);
                 runOnUiThread(() -> {
                     progressBar.setVisibility(View.GONE);
+                    tvEmpty.setVisibility(View.VISIBLE);
+                    tvEmpty.setText("Failed to load reports.");
                     Toast.makeText(this, "Error loading reports", Toast.LENGTH_SHORT).show();
                 });
             }

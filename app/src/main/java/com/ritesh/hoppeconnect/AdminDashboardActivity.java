@@ -20,7 +20,6 @@ public class AdminDashboardActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_admin_dashboard);
         ThemeHelper.applyStatusBarAppearance(this, true);
-        AppwriteService.init(this);
 
         bottomNav = findViewById(R.id.admin_bottom_nav);
         if (bottomNav == null) {

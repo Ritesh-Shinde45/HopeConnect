@@ -15,22 +15,15 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.StaggeredGridLayoutManager;
 
 import com.google.android.material.chip.Chip;
+import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import io.appwrite.Query;
-import io.appwrite.coroutines.CoroutineCallback;
-import io.appwrite.models.Document;
-import io.appwrite.models.DocumentList;
-import io.appwrite.services.Databases;
-
 public class MissedFragment extends Fragment implements SearchableFragment {
 
-    private static final String TAG           = "MissedFragment";
-    private static final String DATABASE_ID   = AppwriteService.DB_ID;
-    private static final String COLLECTION_ID = AppwriteService.COL_REPORTS;
+    private static final String TAG = "MissedFragment";
 
     private androidx.recyclerview.widget.RecyclerView recyclerView;
     private ProgressBar progressBar;
@@ -40,7 +33,6 @@ public class MissedFragment extends Fragment implements SearchableFragment {
     private final List<ReportModel> allReports     = new ArrayList<>();
     private final List<ReportModel> visibleReports = new ArrayList<>();
 
-    private Databases databases;
     private String searchQuery  = "";
     private String activeFilter = "all";
 
@@ -101,9 +93,6 @@ public class MissedFragment extends Fragment implements SearchableFragment {
         });
         recyclerView.setAdapter(adapter);
 
-        AppwriteService.init(requireContext());
-        databases = AppwriteService.getDatabases();
-
         setupChipListeners();
         loadByFilter("all");
 
@@ -133,271 +122,69 @@ public class MissedFragment extends Fragment implements SearchableFragment {
         if (tvResultCount != null) tvResultCount.setText("Loading...");
         if (adapter       != null) adapter.notifyDataSetChanged();
 
-        if (databases == null) {
-            Log.e(TAG, "Databases service is null");
-            return;
-        }
+        new Thread(() -> {
+            try {
+                List<JsonObject> docs = AwsApiClient.listCases("all", null, null, 150);
+                final List<ReportModel> parsed = new ArrayList<>();
 
-        if ("all".equals(filter)) {
-            loadAllApproved();
-            return;
-        }
+                for (JsonObject doc : docs) {
+                    ReportModel rm = AwsApiClient.toReportModel(doc);
+                    String st = rm.status != null ? rm.status.toLowerCase() : "";
+                    if (!"active".equals(st) && !"found".equals(st)) {
+                        continue;
+                    }
+                    switch (filter) {
+                        case "missing":
+                            if (!"active".equals(st)) continue;
+                            break;
+                        case "found":
+                            if (!"found".equals(st)) continue;
+                            break;
+                        case "children":
+                            if (!"active".equals(st) || rm.age > 17) continue;
+                            break;
+                        case "adults":
+                            if (!"active".equals(st) || rm.age < 18 || rm.age > 59) continue;
+                            break;
+                        case "elderly":
+                            if (!"active".equals(st) || rm.age < 60) continue;
+                            break;
+                        case "male":
+                            if (!"active".equals(st) || !"Male".equalsIgnoreCase(rm.gender)) continue;
+                            break;
+                        case "female":
+                            if (!"active".equals(st) || !"Female".equalsIgnoreCase(rm.gender)) continue;
+                            break;
+                        default:
+                            break;
+                    }
+                    parsed.add(rm);
+                }
+                parsed.sort((a, b) -> Long.compare(b.createdAt, a.createdAt));
 
-        try {
-            List<String> queries = new ArrayList<>();
-            queries.add(Query.Companion.orderDesc("$createdAt"));
-            queries.add(Query.Companion.limit(100));
-
-            switch (filter) {
-                case "missing":
-                    queries.add(Query.Companion.equal("status", "active"));
-                    break;
-                case "found":
-                    queries.add(Query.Companion.equal("status", "found"));
-                    break;
-                case "children":
-                    queries.add(Query.Companion.equal("status", "active"));
-                    queries.add(Query.Companion.lessThanEqual("age", 17));
-                    break;
-                case "adults":
-                    queries.add(Query.Companion.equal("status", "active"));
-                    queries.add(Query.Companion.between("age", 18, 59));
-                    break;
-                case "elderly":
-                    queries.add(Query.Companion.equal("status", "active"));
-                    queries.add(Query.Companion.greaterThanEqual("age", 60));
-                    break;
-                case "male":
-                    queries.add(Query.Companion.equal("status", "active"));
-                    queries.add(Query.Companion.equal("gender", "Male"));
-                    break;
-                case "female":
-                    queries.add(Query.Companion.equal("status", "active"));
-                    queries.add(Query.Companion.equal("gender", "Female"));
-                    break;
-            }
-
-            databases.listDocuments(
-                    DATABASE_ID,
-                    COLLECTION_ID,
-                    queries,
-                    new CoroutineCallback<DocumentList<Map<String, Object>>>(
-                            (result, error) -> {
-                                 if (!isAdded() || getActivity() == null) return;
-
-                                getActivity().runOnUiThread(() -> {
-                                    if (!isAdded() || getView() == null) return;
-                                    if (progressBar != null)
-                                        progressBar.setVisibility(View.GONE);
-                                });
-
-                                if (error != null) {
-                                    Log.e(TAG, "filter error: "
-                                            + error.getMessage());
-                                    if (isAdded() && getActivity() != null)
-                                        getActivity().runOnUiThread(() -> {
-                                            if (!isAdded() || getView() == null) return;
-                                            if (tvEmpty != null) {
-                                                tvEmpty.setText(
-                                                        "Error loading reports");
-                                                tvEmpty.setVisibility(
-                                                        View.VISIBLE);
-                                            }
-                                            if (tvResultCount != null)
-                                                tvResultCount.setText(
-                                                        "0 report(s) found");
-                                        });
-                                    return;
-                                }
-
-                                final List<ReportModel> parsed = new ArrayList<>();
-                                addDocsToList(result, parsed);
-
-                                if (isAdded() && getActivity() != null)
-                                    getActivity().runOnUiThread(() -> {
-                                        if (!isAdded() || getView() == null) return;
-                                        allReports.clear();
-                                        allReports.addAll(parsed);
-                                        applySearch();
-                                    });
-                            })
-            );
-
-        } catch (Exception e) {
-            Log.e(TAG, "loadByFilter exception: " + e.getMessage(), e);
-            if (getActivity() != null)
-                getActivity().runOnUiThread(() -> {
-                    if (progressBar != null)
-                        progressBar.setVisibility(View.GONE);
-                });
-        }
-    }
-
-   
-    private void loadAllApproved() {
-        if (databases == null) return;
-        if (progressBar != null) progressBar.setVisibility(View.VISIBLE);
-
-        try {
-            List<String> activeQ = new ArrayList<>();
-            activeQ.add(Query.Companion.equal("status", "active"));
-            activeQ.add(Query.Companion.orderDesc("$createdAt"));
-            activeQ.add(Query.Companion.limit(50));
-
-            databases.listDocuments(
-                    DATABASE_ID,
-                    COLLECTION_ID,
-                    activeQ,
-                    new CoroutineCallback<DocumentList<Map<String, Object>>>(
-                            (activeResult, activeError) -> {
-                                if (!isAdded() || getActivity() == null) return;
-
-                                if (activeError != null) {
-                                    Log.e(TAG, "active error: "
-                                            + activeError.getMessage());
-                                    loadAllAndFilterInMemory();
-                                    return;
-                                }
-
-                                List<ReportModel> activeParsed = new ArrayList<>();
-                                addDocsToList(activeResult, activeParsed);
-                                loadFoundReports(activeParsed);
-                            })
-            );
-
-        } catch (Exception e) {
-            Log.e(TAG, "loadAllApproved exception: " + e.getMessage(), e);
-            if (getActivity() != null)
-                getActivity().runOnUiThread(() -> {
-                    if (progressBar != null)
-                        progressBar.setVisibility(View.GONE);
-                });
-        }
-    }
-
-   
-    private void loadFoundReports(List<ReportModel> activeParsed) {
-        try {
-            List<String> foundQ = new ArrayList<>();
-            foundQ.add(Query.Companion.equal("status", "found"));
-            foundQ.add(Query.Companion.orderDesc("$createdAt"));
-            foundQ.add(Query.Companion.limit(50));
-
-            databases.listDocuments(
-                    DATABASE_ID,
-                    COLLECTION_ID,
-                    foundQ,
-                    new CoroutineCallback<DocumentList<Map<String, Object>>>(
-                            (foundResult, foundError) -> {
-                                if (!isAdded() || getActivity() == null) return;
-
-                                final List<ReportModel> combined = new ArrayList<>(activeParsed);
-                                if (foundError == null && foundResult != null) {
-                                    addDocsToList(foundResult, combined);
-                                }
-
-                                combined.sort((a, b) ->
-                                        Long.compare(b.createdAt, a.createdAt));
-
-                                if (isAdded() && getActivity() != null)
-                                    getActivity().runOnUiThread(() -> {
-                                        if (!isAdded() || getView() == null) return;
-                                        allReports.clear();
-                                        allReports.addAll(combined);
-                                        if (progressBar != null)
-                                            progressBar.setVisibility(View.GONE);
-                                        applySearch();
-                                    });
-                            })
-            );
-        } catch (Exception e) {
-            Log.w(TAG, "loadFoundReports: " + e.getMessage());
-            if (isAdded() && getActivity() != null)
+                if (!isAdded() || getActivity() == null) return;
                 getActivity().runOnUiThread(() -> {
                     if (!isAdded() || getView() == null) return;
+                    if (progressBar != null) progressBar.setVisibility(View.GONE);
                     allReports.clear();
-                    allReports.addAll(activeParsed);
-                    if (progressBar != null)
-                        progressBar.setVisibility(View.GONE);
+                    allReports.addAll(parsed);
                     applySearch();
                 });
-        }
-    }
-
-   
-    private void loadAllAndFilterInMemory() {
-        try {
-            List<String> queries = new ArrayList<>();
-            queries.add(Query.Companion.orderDesc("$createdAt"));
-            queries.add(Query.Companion.limit(100));
-
-            databases.listDocuments(
-                    DATABASE_ID,
-                    COLLECTION_ID,
-                    queries,
-                    new CoroutineCallback<DocumentList<Map<String, Object>>>(
-                            (result, error) -> {
-                                if (getActivity() == null) return;
-
-                                getActivity().runOnUiThread(() -> {
-                                    if (progressBar != null)
-                                        progressBar.setVisibility(View.GONE);
-                                });
-
-                                if (error != null) {
-                                    Log.e(TAG, "fallback error: "
-                                            + error.getMessage());
-                                    if (getActivity() != null)
-                                        getActivity().runOnUiThread(() -> {
-                                            if (tvEmpty != null)
-                                                tvEmpty.setVisibility(View.VISIBLE);
-                                        });
-                                    return;
-                                }
-
-                                allReports.clear();
-
-                               
-                                @SuppressWarnings("unchecked")
-                                List<Document<Map<String, Object>>> docs =
-                                        (List<Document<Map<String, Object>>>)
-                                                (List<?>) result.getDocuments();
-
-                                for (Document<Map<String, Object>> doc : docs) {
-                                    ReportModel rm = parseDocument(
-                                            doc.getId(),
-                                            doc.getData(),
-                                            doc.getCreatedAt());
-                                    if ("active".equals(rm.status)
-                                            || "found".equals(rm.status)) {
-                                        allReports.add(rm);
-                                    }
-                                }
-
-                                if (getActivity() != null)
-                                    getActivity().runOnUiThread(
-                                            MissedFragment.this::applySearch);
-                            })
-            );
-        } catch (Exception e) {
-            Log.e(TAG, "fallback exception: " + e.getMessage(), e);
-        }
-    }
-
-    
-    @SuppressWarnings("unchecked")
-    private void addDocsToList(
-            DocumentList<Map<String, Object>> result,
-            List<ReportModel> target) {
-        List<Document<Map<String, Object>>> docs =
-                (List<Document<Map<String, Object>>>)
-                        (List<?>) result.getDocuments();
-        for (Document<Map<String, Object>> doc : docs) {
-            target.add(parseDocument(
-                    doc.getId(),
-                    doc.getData(),
-                    doc.getCreatedAt()));
-        }
+            } catch (Exception e) {
+                Log.e(TAG, "loadByFilter AWS error: " + e.getMessage(), e);
+                if (isAdded() && getActivity() != null) {
+                    getActivity().runOnUiThread(() -> {
+                        if (!isAdded() || getView() == null) return;
+                        if (progressBar != null) progressBar.setVisibility(View.GONE);
+                        if (tvEmpty != null) {
+                            tvEmpty.setText("Error loading reports");
+                            tvEmpty.setVisibility(View.VISIBLE);
+                        }
+                        if (tvResultCount != null) tvResultCount.setText("0 report(s) found");
+                    });
+                }
+            }
+        }).start();
     }
 
    
@@ -495,11 +282,7 @@ public class MissedFragment extends Fragment implements SearchableFragment {
             for (int i = 0; i < pL.size(); i++) {
                 Object u = pL.get(i);
                 if (u != null) {
-                    String url = u.toString();
-                    if (!url.contains("project=")) {
-                        url = url + "?project=" + AppwriteService.PROJECT_ID;
-                    }
-                    urls.add(url);
+                    urls.add(AwsApiClient.resolveMediaUrl(u.toString()));
                 }
             }
             rm.photoUrls = urls;

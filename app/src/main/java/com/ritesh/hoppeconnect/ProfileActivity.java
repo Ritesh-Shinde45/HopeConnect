@@ -21,13 +21,9 @@ import androidx.appcompat.app.AppCompatDelegate;
 import com.bumptech.glide.Glide;
 import com.github.chrisbanes.photoview.PhotoView;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.gson.JsonObject;
 
 import de.hdodenhof.circleimageview.CircleImageView;
-
-import java.util.Map;
-
-import io.appwrite.models.Document;
-import io.appwrite.services.Databases;
 
 public class ProfileActivity extends AppCompatActivity {
 
@@ -60,8 +56,6 @@ public class ProfileActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_profile);
-
-        AppwriteService.init(this);
 
         SharedPreferences prefs = getSharedPreferences("hoppe_prefs", MODE_PRIVATE);
         currentUserId = prefs.getString("logged_in_user_id", null);
@@ -103,32 +97,19 @@ public class ProfileActivity extends AppCompatActivity {
     private void loadProfile() {
         new Thread(() -> {
             try {
-                Databases db = AppwriteService.getDatabases();
-                Document<?> doc = AppwriteHelper.getDocument(
-                        db,
-                        AppwriteService.DB_ID,
-                        AppwriteService.COL_USERS,
-                        currentUserId
-                );
-                Map<String, Object> data = (Map<String, Object>) doc.getData();
+                JsonObject user = AwsApiClient.getUser(currentUserId);
 
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
 
-                    Object name = data.get("name");
-                    Object location = data.get("address");
-                    if (name != null) tvUserName.setText(name.toString());
-                    if (location != null) tvLocation.setText(location.toString());
+                    String name = AwsApiClient.str(user, "name", "");
+                    String location = AwsApiClient.str(user, "address", AwsApiClient.str(user, "location", ""));
+                    if (!name.isEmpty()) tvUserName.setText(name);
+                    if (!location.isEmpty()) tvLocation.setText(location);
 
-                    Object photoId = data.get("photoId");
-                    if (photoId != null && !photoId.toString().isEmpty()) {
-                        String url = AppwriteService.ENDPOINT
-                                + "/storage/buckets/"
-                                + AppwriteService.USERS_BUCKET_ID
-                                + "/files/"
-                                + photoId
-                                + "/view?project="
-                                + AppwriteService.PROJECT_ID;
+                    String url = AwsApiClient.resolveMediaUrl(
+                            AwsApiClient.str(user, "profilePhotoUrl", AwsApiClient.str(user, "photoId", "")));
+                    if (!url.isEmpty()) {
                         profileImageUrl = url;
 
                         Glide.with(ProfileActivity.this)
@@ -509,11 +490,6 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void performLogout() {
         getSharedPreferences("hoppe_prefs", MODE_PRIVATE).edit().clear().apply();
-        new Thread(() -> {
-            try {
-                AppwriteHelper.deleteCurrentSession(AppwriteService.getAccount());
-            } catch (Exception ignored) {}
-        }).start();
         Toast.makeText(this, "Logged out", Toast.LENGTH_SHORT).show();
         Intent intent = new Intent(this, LoginActivity.class);
         intent.putExtra("explicit_login", true);

@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  HopeConnect Phase 3 — Pay-per-use AWS Backend (DynamoDB, S3, Cognito,
+  HopeConnect Full Serverless AWS Backend (DynamoDB, S3, Cognito,
   API Gateway, Lambda, Amazon Rekognition, and Amazon SNS Alerts).
 
 Parameters:
@@ -23,6 +23,12 @@ Globals:
         REPORTS_TABLE: !Ref ReportsTable
         SIGHTINGS_TABLE: !Ref SightingsTable
         ALERTS_TABLE: !Ref CctvAlertsTable
+        USERS_TABLE: !Ref UsersTable
+        NOTIFICATIONS_TABLE: !Ref NotificationsTable
+        CHATS_TABLE: !Ref ChatsTable
+        MESSAGES_TABLE: !Ref MessagesTable
+        HELPS_TABLE: !Ref HelpsTable
+        ANNOUNCEMENTS_TABLE: !Ref AnnouncementsTable
         MEDIA_BUCKET: !Ref MediaBucket
         ALERTS_TOPIC_ARN: !Ref AlertsTopic
         REKOGNITION_COLLECTION_ID: !Ref RekognitionCollectionId
@@ -58,7 +64,7 @@ Resources:
       UserPoolId: !Ref UserPool
       Description: Verified police station officers with triage & FIR authority
 
-  # ── 2. Database (DynamoDB Pay-Per-Request) ──────────────────────────────────
+  # ── 2. Database (DynamoDB Pay-Per-Request — Free-Tier Friendly) ─────────────
   ReportsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -117,6 +123,121 @@ Resources:
         - AttributeName: alertId
           KeyType: HASH
 
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub HopeConnectUsers-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: email
+          AttributeType: S
+        - AttributeName: phone
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: EmailIndex
+          KeySchema:
+            - AttributeName: email
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+        - IndexName: PhoneIndex
+          KeySchema:
+            - AttributeName: phone
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  NotificationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub HopeConnectNotifications-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: notificationId
+          AttributeType: S
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: notificationId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: UserCreatedAtIndex
+          KeySchema:
+            - AttributeName: userId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  ChatsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub HopeConnectChats-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: chatId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: chatId
+          KeyType: HASH
+
+  MessagesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub HopeConnectMessages-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: messageId
+          AttributeType: S
+        - AttributeName: chatId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: N
+      KeySchema:
+        - AttributeName: messageId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: ChatCreatedAtIndex
+          KeySchema:
+            - AttributeName: chatId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  HelpsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub HopeConnectHelps-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: helpId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: helpId
+          KeyType: HASH
+
+  AnnouncementsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub HopeConnectAnnouncements-${EnvironmentName}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: announcementId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: announcementId
+          KeyType: HASH
+
   # ── 3. Media Storage (S3) ───────────────────────────────────────────────────
   MediaBucket:
     Type: AWS::S3::Bucket
@@ -144,13 +265,10 @@ Resources:
       TopicName: !Sub hopeconnect-alerts-${EnvironmentName}
 
   # ── 5. REST API (API Gateway HTTP API) & Lambdas ────────────────────────────
+  # Note: CorsConfiguration is intentionally omitted so Lambda handles CORS for
+  # both http://localhost and file:// (Origin: null) uniformly.
   HttpApi:
     Type: AWS::Serverless::HttpApi
-    Properties:
-      CorsConfiguration:
-        AllowOrigins: ['*']
-        AllowMethods: [GET, POST, PATCH, OPTIONS]
-        AllowHeaders: [Content-Type, Authorization, X-Api-Key]
 
   ReportsFunction:
     Type: AWS::Serverless::Function
@@ -163,11 +281,23 @@ Resources:
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AlertsTopic.TopicName
       Events:
+        CorsPreflight:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /{proxy+}
+            Method: OPTIONS
         ListCases:
           Type: HttpApi
           Properties:
             ApiId: !Ref HttpApi
             Path: /cases
+            Method: GET
+        GetCase:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /cases/{id}
             Method: GET
         CreateCase:
           Type: HttpApi
@@ -175,12 +305,24 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /cases
             Method: POST
+        UpdateCase:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /cases/{id}
+            Method: PATCH
         UpdateCaseStatus:
           Type: HttpApi
           Properties:
             ApiId: !Ref HttpApi
             Path: /cases/{id}/status
             Method: PATCH
+        DeleteCase:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /cases/{id}
+            Method: DELETE
 
   MediaPresignFunction:
     Type: AWS::Serverless::Function
@@ -197,6 +339,18 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /media/presign
             Method: POST
+        ViewMedia:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /media/view
+            Method: GET
+        DeleteMedia:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /media/object
+            Method: DELETE
 
   FaceMatchFunction:
     Type: AWS::Serverless::Function
@@ -233,6 +387,198 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /ai/match
             Method: POST
+        ListAlerts:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /alerts
+            Method: GET
+        UpdateAlert:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /alerts/{id}
+            Method: PATCH
+
+  AuthUsersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: lambdas/
+      Handler: auth_handler.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref UsersTable
+      Events:
+        RegisterUser:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /auth/register
+            Method: POST
+        LoginUser:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /auth/login
+            Method: POST
+        GoogleLogin:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /auth/google
+            Method: POST
+        ChangePassword:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /auth/change-password
+            Method: POST
+        ListUsers:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /users
+            Method: GET
+        GetUser:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /users/{id}
+            Method: GET
+        UpdateUser:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /users/{id}
+            Method: PATCH
+
+  CommunityFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: lambdas/
+      Handler: community_handler.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SightingsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref NotificationsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ChatsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref MessagesTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref HelpsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AnnouncementsTable
+      Events:
+        ListSightings:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /sightings
+            Method: GET
+        CreateSighting:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /sightings
+            Method: POST
+        UpdateSighting:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /sightings/{id}
+            Method: PATCH
+        ListNotifications:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /notifications
+            Method: GET
+        CreateNotification:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /notifications
+            Method: POST
+        UpdateNotification:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /notifications/{id}
+            Method: PATCH
+        ListHelps:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /helps
+            Method: GET
+        CreateHelp:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /helps
+            Method: POST
+        ListAnnouncements:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /announcements
+            Method: GET
+        CreateAnnouncement:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /announcements
+            Method: POST
+        DeleteAnnouncement:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /announcements/{id}
+            Method: DELETE
+        ListChats:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /chats
+            Method: GET
+        CreateChat:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /chats
+            Method: POST
+        UpdateChat:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /chats/{id}
+            Method: PATCH
+        ListMessages:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /chats/{id}/messages
+            Method: GET
+        CreateMessage:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /chats/{id}/messages
+            Method: POST
+        UpdateMessage:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /messages/{id}
+            Method: PATCH
+        DeleteMessage:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /messages/{id}
+            Method: DELETE
 
 Outputs:
   ApiEndpoint:
@@ -246,3 +592,21 @@ Outputs:
     Value: !Ref MediaBucket
   AlertsTopicArn:
     Value: !Ref AlertsTopic
+  UsersTableName:
+    Value: !Ref UsersTable
+  ReportsTableName:
+    Value: !Ref ReportsTable
+  NotificationsTableName:
+    Value: !Ref NotificationsTable
+  SightingsTableName:
+    Value: !Ref SightingsTable
+  ChatsTableName:
+    Value: !Ref ChatsTable
+  MessagesTableName:
+    Value: !Ref MessagesTable
+  HelpsTableName:
+    Value: !Ref HelpsTable
+  AnnouncementsTableName:
+    Value: !Ref AnnouncementsTable
+  CctvAlertsTableName:
+    Value: !Ref CctvAlertsTable

@@ -33,14 +33,9 @@ android {
         val localFile = rootProject.file("local.properties")
         if (localFile.exists()) localProps.load(localFile.inputStream())
 
-        buildConfigField("String", "APPWRITE_PROJECT_ID",       "\"${localProps["APPWRITE_PROJECT_ID"] ?: ""}\"")
-        buildConfigField("String", "APPWRITE_DB_ID",            "\"${localProps["APPWRITE_DB_ID"] ?: ""}\"")
-        buildConfigField("String", "APPWRITE_USERS_BUCKET_ID",  "\"${localProps["APPWRITE_USERS_BUCKET_ID"] ?: ""}\"")
-        buildConfigField("String", "APPWRITE_REPORT_BUCKET_ID", "\"${localProps["APPWRITE_REPORT_BUCKET_ID"] ?: ""}\"")
-        buildConfigField("String", "APPWRITE_CHAT_BUCKET_ID",   "\"${localProps["APPWRITE_CHAT_BUCKET_ID"] ?: ""}\"")
         buildConfigField("String", "ADMIN_EMAIL",               "\"${localProps["ADMIN_EMAIL"] ?: ""}\"")
 
-        buildConfigField("String", "BACKEND_PROVIDER",          "\"${localProps["BACKEND_PROVIDER"] ?: "appwrite"}\"")
+        buildConfigField("String", "BACKEND_PROVIDER",          "\"aws\"")
         buildConfigField("String", "AWS_API_ENDPOINT",          "\"${localProps["AWS_API_ENDPOINT"] ?: ""}\"")
         buildConfigField("String", "AWS_REGION",                "\"${localProps["AWS_REGION"] ?: "ap-south-1"}\"")
         buildConfigField("String", "AWS_USER_POOL_ID",          "\"${localProps["AWS_USER_POOL_ID"] ?: ""}\"")
@@ -82,14 +77,13 @@ android {
 
 configurations.all {
     resolutionStrategy {
-        force("io.appwrite:sdk-for-android:5.1.0")
         force("com.squareup.okhttp3:okhttp:4.12.0")
     }
 }
 
 dependencies {
-    implementation("io.appwrite:sdk-for-android:5.1.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.google.code.gson:gson:2.10.1")
 
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity)
