@@ -40,7 +40,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="32dp"
         android:layout_marginTop="200dp"
-        android:text="REGISTER"
+        android:text="@string/auth_register_title"
         android:textColor="#1976D2"
         android:textSize="32sp"
         android:textStyle="bold"
@@ -63,7 +63,7 @@
 
             <!-- Name -->
             <TextView
-                android:text="Name"
+                android:text="@string/auth_name"
                 android:textColor="@color/navy_primary"
                 android:textSize="12sp"
                 android:layout_width="wrap_content"
@@ -72,7 +72,7 @@
                 android:id="@+id/etName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Your name"
+                android:hint="@string/auth_name_hint"
                 android:textSize="16sp"
                 android:backgroundTint="#B3E5FC"
                 android:textColor="@color/black"/>
@@ -80,7 +80,7 @@
             <!-- Username -->
             <TextView
                 android:layout_marginTop="16dp"
-                android:text="Username"
+                android:text="@string/auth_username"
                 android:textColor="@color/navy_primary"
                 android:textSize="12sp"
                 android:layout_width="wrap_content"
@@ -89,13 +89,13 @@
                 android:id="@+id/etUsername"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="your_username"
+                android:hint="@string/auth_username_placeholder"
                 android:textSize="16sp"
                 android:backgroundTint="#B3E5FC"
                 android:textColor="@color/black"/>
             <TextView
                 android:layout_marginTop="16dp"
-                android:text="Mobile"
+                android:text="@string/auth_mobile"
                 android:textColor="@color/navy_primary"
                 android:textSize="12sp"
                 android:layout_width="wrap_content"
@@ -112,7 +112,7 @@
             <!-- Email + Free-Tier Cognito OTP Verification -->
             <TextView
                 android:layout_marginTop="16dp"
-                android:text="Email *"
+                android:text="@string/auth_email_req"
                 android:textColor="@color/navy_primary"
                 android:textSize="12sp"
                 android:layout_width="wrap_content"
@@ -127,7 +127,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="example@email.com"
+                    android:hint="@string/auth_email_hint"
                     android:textSize="16sp"
                     android:inputType="textEmailAddress"
                     android:backgroundTint="#B3E5FC"
@@ -138,7 +138,7 @@
                     android:layout_height="38dp"
                     android:layout_marginStart="8dp"
                     android:backgroundTint="#1976D2"
-                    android:text="Send OTP"
+                    android:text="@string/auth_send_otp"
                     android:textSize="11sp"
                     android:textColor="@color/white"
                     android:paddingHorizontal="12dp"/>
@@ -157,7 +157,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="Enter 6-digit email OTP"
+                    android:hint="@string/auth_enter_otp_hint"
                     android:maxLength="6"
                     android:inputType="number"
                     android:textSize="15sp"
@@ -169,7 +169,7 @@
                     android:layout_height="38dp"
                     android:layout_marginStart="8dp"
                     android:backgroundTint="#2E7D32"
-                    android:text="Verify OTP"
+                    android:text="@string/auth_verify_otp"
                     android:textSize="11sp"
                     android:textColor="@color/white"
                     android:paddingHorizontal="12dp"/>
@@ -180,14 +180,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Verify via Email OTP or Continue with Google below"
+                android:text="@string/auth_otp_note"
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp"/>
 
             <!-- Password -->
             <TextView
                 android:layout_marginTop="16dp"
-                android:text="Password"
+                android:text="@string/auth_password"
                 android:textColor="@color/navy_primary"
                 android:textSize="12sp"
                 android:layout_width="wrap_content"
@@ -196,7 +196,7 @@
                 android:id="@+id/etPass"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Create Password"
+                android:hint="@string/auth_create_password_hint"
                 android:textSize="16sp"
                 android:inputType="textPassword"
                 android:backgroundTint="#B3E5FC"
@@ -215,7 +215,7 @@
             <!-- Address -->
             <TextView
                 android:layout_marginTop="16dp"
-                android:text="Address"
+                android:text="@string/auth_address"
                 android:textColor="@color/navy_primary"
                 android:textSize="12sp"
                 android:layout_width="wrap_content"
@@ -224,7 +224,7 @@
                 android:id="@+id/etAddress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Your Address"
+                android:hint="@string/auth_address_hint"
                 android:textSize="16sp"
                 android:inputType="textPostalAddress"
                 android:backgroundTint="#B3E5FC"
@@ -240,7 +240,7 @@
             <TextView
                 android:layout_marginTop="16dp"
                 android:layout_gravity="center"
-                android:text="or continue with"
+                android:text="@string/auth_or_continue"
                 android:textColor="@color/navy_primary"
                 android:textSize="14sp"
                 android:layout_width="wrap_content"
@@ -291,7 +291,7 @@
         android:layout_marginTop="52dp"
         android:backgroundTint="#FFA726"
         android:elevation="4dp"
-        android:text="SIGNUP"
+        android:text="@string/auth_signup_btn"
         android:textColor="@color/white"
         app:cornerRadius="30dp"
         app:layout_constraintEnd_toEndOf="parent"
@@ -305,7 +305,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="Already have an account? Sign In"
+        android:text="@string/auth_have_account_signin"
         android:textColor="@color/white"
         android:textSize="12sp"
         app:layout_constraintEnd_toEndOf="parent"

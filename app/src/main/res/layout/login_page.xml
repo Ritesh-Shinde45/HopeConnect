@@ -27,7 +27,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="32dp"
         android:layout_marginTop="200dp"
-        android:text="LOGIN"
+        android:text="@string/auth_login_title"
         android:textColor="#1976D2"
         android:textSize="32sp"
         android:textStyle="bold"
@@ -45,20 +45,20 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Username or Email"
+            android:text="@string/auth_username_or_email"
             android:textColor="@color/navy_primary"
             android:textSize="12sp"/>
         <EditText
             android:id="@+id/etLoginUsername"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="your_name or example@email.com"
+            android:hint="@string/auth_username_hint"
             android:backgroundTint="#B3E5FC"/>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Password"
+            android:text="@string/auth_password"
             android:textColor="@color/navy_primary"
             android:textSize="12sp"
             android:layout_marginTop="16dp"/>
@@ -76,7 +76,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="end"
             android:layout_marginTop="8dp"
-            android:text="Verify Email / Reset Password via OTP"
+            android:text="@string/auth_verify_reset_otp"
             android:textColor="#1976D2"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -85,7 +85,7 @@
 
         <TextView
             android:layout_marginTop="12dp"
-            android:text="Continue with Google"
+            android:text="@string/auth_continue_google"
             android:textColor="@color/navy_primary"
             android:textSize="12sp"
             android:layout_width="wrap_content"
@@ -129,7 +129,7 @@
         android:layout_marginTop="52dp"
         android:backgroundTint="#FFA726"
         android:elevation="4dp"
-        android:text="LOGIN"
+        android:text="@string/auth_login_title"
         android:textColor="@color/white"
         app:cornerRadius="30dp"
         app:layout_constraintEnd_toEndOf="parent"
@@ -141,7 +141,7 @@
         android:id="@+id/tvSignUp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Don't have an account? Sign Up"
+        android:text="@string/auth_no_account_signup"
         android:textColor="@color/white"
         android:textSize="12sp"
         app:layout_constraintEnd_toEndOf="parent"

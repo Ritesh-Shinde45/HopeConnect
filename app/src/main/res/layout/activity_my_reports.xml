@@ -40,7 +40,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
-            android:text="My Reports"
+            android:text="@string/my_reports_title"
             android:textColor="@color/white"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -62,7 +62,7 @@
         android:id="@+id/emptyText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="You haven't submitted any reports yet."
+        android:text="@string/my_reports_empty"
         android:textColor="@color/text_hint"
         android:textSize="16sp"
         android:gravity="center"

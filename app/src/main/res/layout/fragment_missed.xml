@@ -29,7 +29,7 @@
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="All"
+                android:text="@string/frag_all"
                 android:checked="true"
                 android:layout_marginEnd="6dp"/>
 
@@ -38,7 +38,7 @@
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Missing"
+                android:text="@string/home_filter_missing"
                 android:layout_marginEnd="6dp"/>
 
             <com.google.android.material.chip.Chip
@@ -46,7 +46,7 @@
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Found"
+                android:text="@string/home_filter_found"
                 android:layout_marginEnd="6dp"/>
 
             <com.google.android.material.chip.Chip
@@ -54,7 +54,7 @@
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Children"
+                android:text="@string/home_filter_children"
                 android:layout_marginEnd="6dp"/>
 
             <com.google.android.material.chip.Chip
@@ -62,7 +62,7 @@
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Adults"
+                android:text="@string/home_filter_adults"
                 android:layout_marginEnd="6dp"/>
 
             <com.google.android.material.chip.Chip
@@ -70,7 +70,7 @@
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Elderly"
+                android:text="@string/home_filter_elderly"
                 android:layout_marginEnd="6dp"/>
 
             <com.google.android.material.chip.Chip
@@ -78,7 +78,7 @@
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Male"
+                android:text="@string/frag_male"
                 android:layout_marginEnd="6dp"/>
 
             <com.google.android.material.chip.Chip
@@ -86,7 +86,7 @@
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Female"
+                android:text="@string/frag_female"
                 android:layout_marginEnd="6dp"/>
 
         </LinearLayout>
@@ -97,7 +97,7 @@
         android:id="@+id/tvResultCount"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Loading..."
+        android:text="@string/loading_text"
         android:textSize="12sp"
         android:textColor="@color/text_tertiary"
         android:paddingStart="16dp"
@@ -117,7 +117,7 @@
         android:id="@+id/emptyText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="No reports found"
+        android:text="@string/frag_no_reports"
         android:textColor="#AAAAAA"
         android:textSize="15sp"
         android:gravity="center"

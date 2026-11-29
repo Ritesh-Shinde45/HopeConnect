@@ -44,7 +44,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
-                    android:text="Profile"
+                    android:text="@string/nav_profile"
                     android:textColor="#FFFFFF"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -112,7 +112,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:text="Hi, User"
+                        android:text="@string/home_hi_default"
                         android:textColor="@color/black"
                         android:textSize="22sp"
                         android:textStyle="bold" />
@@ -136,7 +136,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
-                            android:text="Location not set"
+                            android:text="@string/profile_location_not_set"
                             android:textColor="#757575"
                             android:textSize="14sp" />
                     </LinearLayout>
@@ -149,7 +149,7 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="12dp"
-                android:text="Account Settings"
+                android:text="@string/profile_account_settings"
                 android:textColor="@color/black"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -190,7 +190,7 @@
                             android:layout_gravity="center_vertical"
                             android:layout_marginStart="16dp"
                             android:layout_weight="1"
-                            android:text="Edit Profile"
+                            android:text="@string/edit_profile"
                             android:textColor="@color/black"
                             android:textSize="16sp" />
 
@@ -228,7 +228,7 @@
                             android:layout_gravity="center_vertical"
                             android:layout_marginStart="16dp"
                             android:layout_weight="1"
-                            android:text="Change Password"
+                            android:text="@string/change_password"
                             android:textColor="@color/black"
                             android:textSize="16sp" />
 
@@ -266,7 +266,7 @@
                             android:layout_gravity="center_vertical"
                             android:layout_marginStart="16dp"
                             android:layout_weight="1"
-                            android:text="Notifications"
+                            android:text="@string/notifications_title"
                             android:textColor="@color/black"
                             android:textSize="16sp" />
 
@@ -285,7 +285,7 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="12dp"
-                android:text="My Activity"
+                android:text="@string/profile_my_activity"
                 android:textColor="@color/black"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -326,7 +326,7 @@
                             android:layout_gravity="center_vertical"
                             android:layout_marginStart="16dp"
                             android:layout_weight="1"
-                            android:text="Your Submitted Reports"
+                            android:text="@string/your_submitted_reports"
                             android:textColor="@color/black"
                             android:textSize="16sp" />
 
@@ -383,7 +383,7 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="12dp"
-                android:text="App Settings"
+                android:text="@string/profile_app_settings"
                 android:textColor="@color/black"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -424,7 +424,7 @@
                             android:layout_gravity="center_vertical"
                             android:layout_marginStart="16dp"
                             android:layout_weight="1"
-                            android:text="About HopeConnect"
+                            android:text="@string/about_hopeconnect"
                             android:textColor="@color/black"
                             android:textSize="16sp" />
 
@@ -462,7 +462,7 @@
                             android:layout_gravity="center_vertical"
                             android:layout_marginStart="16dp"
                             android:layout_weight="1"
-                            android:text="Privacy Policy"
+                            android:text="@string/privacy_policy"
                             android:textColor="@color/black"
                             android:textSize="16sp" />
 
@@ -557,7 +557,7 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="12dp"
-                android:text="Support Developer"
+                android:text="@string/profile_support_dev"
                 android:textColor="@color/black"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -598,7 +598,7 @@
                             android:layout_gravity="center_vertical"
                             android:layout_marginStart="16dp"
                             android:layout_weight="1"
-                            android:text="Offer a Cup of Tea"
+                            android:text="@string/profile_offer_tea"
                             android:textColor="@color/black"
                             android:textSize="16sp" />
 
@@ -641,7 +641,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
-                        android:text="Logout"
+                        android:text="@string/logout"
                         android:textColor="#E53935"
                         android:textSize="16sp"
                         android:textStyle="bold" />

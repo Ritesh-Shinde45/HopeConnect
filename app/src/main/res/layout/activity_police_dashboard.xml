@@ -41,7 +41,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Police Command Portal"
+                    android:text="@string/police_portal_title"
                     android:textColor="#FFFFFF"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -50,7 +50,7 @@
                     android:id="@+id/tvPoliceStationBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Station Verified"
+                    android:text="@string/police_verified_badge"
                     android:textColor="#B7C0E0"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -62,7 +62,7 @@
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
                 android:backgroundTint="#4F6EF7"
-                android:text="+ Official Case"
+                android:text="@string/police_new_official"
                 android:textColor="#FFFFFF"
                 android:textSize="12sp"
                 app:cornerRadius="10dp" />
@@ -95,7 +95,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Critical 72h"
+                    android:text="@string/police_critical_72h"
                     android:textColor="#D5DCF4"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -121,7 +121,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Pending FIR"
+                    android:text="@string/police_pending_fir"
                     android:textColor="#D5DCF4"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -149,7 +149,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="CCTV &amp; Leads ▸"
+                    android:text="@string/police_cctv_leads"
                     android:textColor="#D5DCF4"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -177,35 +177,35 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="All Triage" />
+                android:text="@string/police_tab_all_triage" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipPoliceCritical"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Critical &lt;72h" />
+                android:text="@string/police_tab_critical" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipPolicePending"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Pending" />
+                android:text="@string/police_tab_pending" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipPoliceActive"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Active" />
+                android:text="@string/police_tab_active" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipPoliceFound"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Found" />
+                android:text="@string/police_tab_found" />
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 
@@ -234,7 +234,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:text="No cases in this triage queue"
+                android:text="@string/police_empty_triage"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp"
                 android:visibility="gone" />

@@ -35,7 +35,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
-        android:text="Hi, User"
+        android:text="@string/home_hi_default"
         android:textColor="@color/text_light_gray"
         android:textSize="14sp"
         app:layout_constraintStart_toEndOf="@id/profileImage"
@@ -93,7 +93,7 @@
                 android:inputType="text"
                 android:singleLine="true"
                 android:imeOptions="actionSearch"
-                android:hint="Search for missing/found person details"
+                android:hint="@string/home_search_hint"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:textSize="14sp"
@@ -121,7 +121,7 @@
                         android:id="@+id/promoText"
                         android:layout_width="180dp"
                         android:layout_height="wrap_content"
-                        android:text="Technology with Humanity"
+                        android:text="@string/home_tech_humanity"
                         android:textColor="@color/white"
                         android:textSize="20sp"
                         android:lineHeight="26dp"
@@ -134,7 +134,7 @@
                         android:layout_below="@id/promoText"
                         android:layout_marginTop="16dp"
                         android:backgroundTint="@color/white"
-                        android:text="Read more"
+                        android:text="@string/home_read_more"
                         android:textAllCaps="false"
                         android:textColor="@color/primary"
                         android:textStyle="bold"
@@ -198,7 +198,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Active"
+                            android:text="@string/home_stat_active"
                             android:textColor="#BF360C"
                             android:textSize="11sp"/>
                     </LinearLayout>
@@ -242,7 +242,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Found"
+                            android:text="@string/home_filter_found"
                             android:textColor="#1B5E20"
                             android:textSize="11sp"/>
                     </LinearLayout>
@@ -285,7 +285,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Helpers"
+                            android:text="@string/home_stat_helpers"
                             android:textColor="#0D47A1"
                             android:textSize="11sp"/>
                     </LinearLayout>
@@ -308,7 +308,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Recent Cases"
+                    android:text="@string/home_recent_cases"
                     android:textColor="@color/black"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -317,7 +317,7 @@
                     android:id="@+id/txtSeeAll"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="See all"
+                    android:text="@string/home_see_all"
                     android:textColor="#3F51B5"
                     android:textStyle="bold"
                     android:textSize="14sp" />
@@ -347,7 +347,7 @@
                         android:backgroundTint="@color/filter_bg_selected"
                         android:paddingStart="14dp"
                         android:paddingEnd="18dp"
-                        android:text="All Cases"
+                        android:text="@string/home_filter_all"
                         android:textAllCaps="false"
                         android:textColor="@color/filter_text_selected"
                         android:textSize="14sp"
@@ -370,7 +370,7 @@
                         android:backgroundTint="@color/white"
                         android:paddingStart="14dp"
                         android:paddingEnd="18dp"
-                        android:text="Missing"
+                        android:text="@string/home_filter_missing"
                         android:textAllCaps="false"
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp"
@@ -392,7 +392,7 @@
                         android:backgroundTint="@color/white"
                         android:paddingStart="14dp"
                         android:paddingEnd="18dp"
-                        android:text="Found"
+                        android:text="@string/home_filter_found"
                         android:textAllCaps="false"
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp"
@@ -414,7 +414,7 @@
                         android:backgroundTint="@color/white"
                         android:paddingStart="14dp"
                         android:paddingEnd="18dp"
-                        android:text="Children"
+                        android:text="@string/home_filter_children"
                         android:textAllCaps="false"
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp"
@@ -436,7 +436,7 @@
                         android:backgroundTint="@color/white"
                         android:paddingStart="14dp"
                         android:paddingEnd="18dp"
-                        android:text="Adults"
+                        android:text="@string/home_filter_adults"
                         android:textAllCaps="false"
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp"
@@ -457,7 +457,7 @@
                         android:backgroundTint="@color/white"
                         android:paddingStart="14dp"
                         android:paddingEnd="18dp"
-                        android:text="Elderly"
+                        android:text="@string/home_filter_elderly"
                         android:textAllCaps="false"
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp"
@@ -487,7 +487,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Recent Missing Cases"
+                    android:text="@string/home_recent_missing_cases"
                     android:textColor="@color/black"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -496,7 +496,7 @@
                     android:id="@+id/txtSeeAllCases"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="See all"
+                    android:text="@string/home_see_all"
                     android:textColor="#3F51B5"
                     android:textStyle="bold"
                     android:textSize="14sp" />
@@ -540,7 +540,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Community Achievements"
+                    android:text="@string/home_community_achievements"
                     android:textColor="#FFFFFF"
                     android:textSize="20sp"
                     android:textStyle="bold"
@@ -569,7 +569,7 @@
                         android:id="@+id/tvAchievementSubtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text=" missing persons helped"
+                        android:text="@string/home_missing_persons_helped"
                         android:textColor="#FFFFFF"
                         android:textSize="14sp"
                         android:layout_marginStart="8dp" />
@@ -578,7 +578,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Every sighting counts. Together we find them."
+                    android:text="@string/home_every_sighting"
                     android:textColor="#FFFFFF"
                     android:textSize="12sp"
                     android:layout_marginTop="8dp"
@@ -591,7 +591,7 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginEnd="16dp"
                 android:layout_marginTop="28dp"
-                android:text="How HopeConnect Works"
+                android:text="@string/home_how_it_works"
                 android:textColor="@color/black"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -602,7 +602,7 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginEnd="16dp"
                 android:layout_marginTop="2dp"
-                android:text="Three simple steps to reunite families"
+                android:text="@string/home_three_steps"
                 android:textColor="@color/text_tertiary"
                 android:textSize="13sp" />
 
@@ -652,7 +652,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="STEP 01"
+                                android:text="@string/home_step_01"
                                 android:textColor="#AAAAAA"
                                 android:textSize="10sp"
                                 android:letterSpacing="0.1"
@@ -661,7 +661,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="File a Report"
+                                android:text="@string/home_step1_title"
                                 android:textColor="@color/text_primary"
                                 android:textSize="15sp"
                                 android:textStyle="bold"
@@ -682,7 +682,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Submit a missing person report with photo, age, and last seen location. It reaches the community instantly."
+                        android:text="@string/home_step1_desc"
                         android:textColor="#757575"
                         android:textSize="13sp"
                         android:lineSpacingMultiplier="1.5" />
@@ -696,7 +696,7 @@
                         android:paddingEnd="12dp"
                         android:paddingTop="5dp"
                         android:paddingBottom="5dp"
-                        android:text="⏱  Takes under 2 minutes"
+                        android:text="@string/home_step1_time"
                         android:textColor="#E65100"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -764,7 +764,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="STEP 02"
+                                android:text="@string/home_step_02"
                                 android:textColor="#AAAAAA"
                                 android:textSize="10sp"
                                 android:letterSpacing="0.1"
@@ -773,7 +773,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Community Spots &amp; Reports"
+                                android:text="@string/home_step2_title"
                                 android:textColor="@color/text_primary"
                                 android:textSize="15sp"
                                 android:textStyle="bold"
@@ -794,7 +794,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Anyone who spots the person can share a tip directly through the app. AI-powered face matching helps narrow down leads."
+                        android:text="@string/home_step2_desc"
                         android:textColor="#757575"
                         android:textSize="13sp"
                         android:lineSpacingMultiplier="1.5" />
@@ -808,7 +808,7 @@
                         android:paddingEnd="12dp"
                         android:paddingTop="5dp"
                         android:paddingBottom="5dp"
-                        android:text="✦  AI-powered face matching"
+                        android:text="@string/home_step2_badge"
                         android:textColor="#2E7D32"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -874,7 +874,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="STEP 03"
+                                android:text="@string/home_step_03"
                                 android:textColor="#AAAAAA"
                                 android:textSize="10sp"
                                 android:letterSpacing="0.1"
@@ -883,7 +883,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Reunited &amp; Marked Found"
+                                android:text="@string/home_step3_title"
                                 android:textColor="@color/text_primary"
                                 android:textSize="15sp"
                                 android:textStyle="bold"
@@ -904,7 +904,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Once the person is found, the report is marked as Found and the community helper earns an achievement badge."
+                        android:text="@string/home_step3_desc"
                         android:textColor="#757575"
                         android:textSize="13sp"
                         android:lineSpacingMultiplier="1.5" />
@@ -918,7 +918,7 @@
                         android:paddingEnd="12dp"
                         android:paddingTop="5dp"
                         android:paddingBottom="5dp"
-                        android:text="🏆  Helper earns achievement"
+                        android:text="@string/home_step3_badge"
                         android:textColor="@color/brand_secondary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -934,7 +934,7 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="28dp"
                 android:layout_marginEnd="16dp"
-                android:text="Quick Awareness Tips"
+                android:text="@string/home_quick_tips"
                 android:textColor="@color/black"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -978,7 +978,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:text="Keep recent photos"
+                            android:text="@string/home_tip1_title"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -987,7 +987,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Save a recent photo of elderly family members on your phone."
+                            android:text="@string/home_tip1_desc"
                             android:textColor="@color/text_tertiary"
                             android:textSize="11sp"
                             android:lineSpacingMultiplier="1.4" />
@@ -1023,7 +1023,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:text="Note identifiers"
+                            android:text="@string/home_tip2_title"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -1032,7 +1032,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Record clothing details and identifiable marks when filing."
+                            android:text="@string/home_tip2_desc"
                             android:textColor="@color/text_tertiary"
                             android:textSize="11sp"
                             android:lineSpacingMultiplier="1.4" />
@@ -1068,7 +1068,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:text="Act in 24 hours"
+                            android:text="@string/home_tip3_title"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -1077,7 +1077,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="The first 24 hours are critical. Report as early as possible."
+                            android:text="@string/home_tip3_desc"
                             android:textColor="@color/text_tertiary"
                             android:textSize="11sp"
                             android:lineSpacingMultiplier="1.4" />
@@ -1113,7 +1113,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:text="Share on social"
+                            android:text="@string/home_tip4_title"
                             android:textColor="@color/text_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -1122,7 +1122,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Post active cases to WhatsApp and social to extend reach."
+                            android:text="@string/home_tip4_desc"
                             android:textColor="@color/text_tertiary"
                             android:textSize="11sp"
                             android:lineSpacingMultiplier="1.4" />
@@ -1174,7 +1174,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="COMMUNITY IMPACT"
+                            android:text="@string/home_community_impact"
                             android:textColor="#90CAF9"
                             android:textSize="10sp"
                             android:letterSpacing="0.12"
@@ -1192,7 +1192,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="missing persons helped"
+                            android:text="@string/home_missing_persons_helped"
                             android:textColor="#BBDEFB"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -1239,7 +1239,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Spread the Word"
+                            android:text="@string/home_spread_word"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -1248,7 +1248,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Bigger network = faster results."
+                            android:text="@string/home_bigger_network"
                             android:textColor="@color/text_tertiary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -1258,7 +1258,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="38dp"
                         android:backgroundTint="#4A148C"
-                        android:text="Share"
+                        android:text="@string/home_share"
                         android:textAllCaps="false"
                         android:textColor="#FFFFFF"
                         android:textStyle="bold"
@@ -1307,7 +1307,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Did You Know?"
+                            android:text="@string/home_did_you_know"
                             android:textColor="#283593"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -1317,7 +1317,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
                             android:lineSpacingMultiplier="1.5"
-                            android:text="Over 90% of missing persons in India are found within the first week when the community actively participates in sharing alerts. HopeConnect makes that network available to everyone."
+                            android:text="@string/home_did_you_know_desc"
                             android:textColor="#3949AB"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -1329,7 +1329,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:lineSpacingMultiplier="1.5"
-                android:text="© 2026 HopeConnect · Built with ❤️ for India"
+                android:text="@string/home_footer"
                 android:textColor="@color/nav_unselected"
                 android:gravity="center"
                 android:layout_marginBottom="24dp"

@@ -33,7 +33,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerInParent="true"
-            android:text="Notifications"
+            android:text="@string/notifications_title"
             android:textColor="@color/white"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -67,7 +67,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Push Notifications"
+                        android:text="@string/ns_push_section"
                         android:textColor="#212121"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -97,7 +97,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Enable All Notifications"
+                                android:text="@string/ns_enable_all"
                                 android:textColor="#212121"
                                 android:textSize="15sp" />
 
@@ -105,7 +105,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Receive all app notifications"
+                                android:text="@string/ns_enable_all_sub"
                                 android:textColor="#757575"
                                 android:textSize="13sp" />
                         </LinearLayout>
@@ -144,7 +144,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="New Posts"
+                                android:text="@string/ns_new_posts"
                                 android:textColor="#212121"
                                 android:textSize="15sp" />
 
@@ -152,7 +152,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Get notified about new community posts"
+                                android:text="@string/ns_new_posts_sub"
                                 android:textColor="#757575"
                                 android:textSize="13sp" />
                         </LinearLayout>
@@ -191,7 +191,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Comments and Replies"
+                                android:text="@string/ns_comments"
                                 android:textColor="#212121"
                                 android:textSize="15sp" />
 
@@ -199,7 +199,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Notifications for comments on your posts"
+                                android:text="@string/ns_comments_sub"
                                 android:textColor="#757575"
                                 android:textSize="13sp" />
                         </LinearLayout>
@@ -238,7 +238,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Events and Updates"
+                                android:text="@string/ns_events"
                                 android:textColor="#212121"
                                 android:textSize="15sp" />
 
@@ -246,7 +246,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Stay updated about community events"
+                                android:text="@string/ns_events_sub"
                                 android:textColor="#757575"
                                 android:textSize="13sp" />
                         </LinearLayout>
@@ -280,7 +280,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Email Notifications"
+                        android:text="@string/ns_email_section"
                         android:textColor="#212121"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -310,7 +310,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Weekly Digest"
+                                android:text="@string/ns_weekly_digest"
                                 android:textColor="#212121"
                                 android:textSize="15sp" />
 
@@ -318,7 +318,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Receive weekly summary emails"
+                                android:text="@string/ns_weekly_digest_sub"
                                 android:textColor="#757575"
                                 android:textSize="13sp" />
                         </LinearLayout>
@@ -357,7 +357,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Promotional Emails"
+                                android:text="@string/ns_promo"
                                 android:textColor="#212121"
                                 android:textSize="15sp" />
 
@@ -365,7 +365,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Receive news and special offers"
+                                android:text="@string/ns_promo_sub"
                                 android:textColor="#757575"
                                 android:textSize="13sp" />
                         </LinearLayout>

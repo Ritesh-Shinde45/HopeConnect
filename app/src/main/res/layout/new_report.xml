@@ -45,7 +45,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="New Report"
+            android:text="@string/nr_header"
             android:textColor="@color/white"
             android:textSize="20sp"
             android:textStyle="bold"
@@ -75,7 +75,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Missing Person Details"
+                android:text="@string/nr_section_details"
                 android:textColor="@color/navy_primary"
                 android:textSize="18sp"
                 android:textStyle="bold"
@@ -85,7 +85,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Full Name *"
+                android:text="@string/nr_full_name"
                 android:textColor="@color/navy_primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -108,7 +108,7 @@
                     android:id="@+id/etName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Enter full name"
+                    android:hint="@string/nr_full_name_hint"
                     android:inputType="textPersonName"
                     android:textSize="14sp"
                     android:textColor="@color/black"/>
@@ -132,7 +132,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Age *"
+                        android:text="@string/nr_age"
                         android:textColor="@color/navy_primary"
                         android:textSize="14sp"
                         android:textStyle="bold"
@@ -154,7 +154,7 @@
                             android:id="@+id/etAge"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="Age"
+                            android:hint="@string/nr_age_hint"
                             android:inputType="number"
                             android:textSize="14sp" />
                     </com.google.android.material.textfield.TextInputLayout>
@@ -171,7 +171,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Gender *"
+                        android:text="@string/nr_gender"
                         android:textColor="@color/navy_primary"
                         android:textSize="14sp"
                         android:textStyle="bold"
@@ -194,7 +194,7 @@
                             android:id="@+id/etGender"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="Select"
+                            android:hint="@string/nr_select_hint"
                             android:inputType="none"
                             android:textSize="14sp" />
                     </com.google.android.material.textfield.TextInputLayout>
@@ -205,7 +205,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Missing Since *"
+                android:text="@string/nr_missing_since"
                 android:textColor="@color/navy_primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -230,7 +230,7 @@
                     android:id="@+id/etMissingSince"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Select date"
+                    android:hint="@string/nr_select_date"
                     android:focusable="false"
                     android:clickable="true"
                     android:inputType="none"
@@ -241,7 +241,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Contact Number of Missing Person"
+                android:text="@string/nr_person_contact"
                 android:textColor="@color/navy_primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -265,7 +265,7 @@
                     android:id="@+id/etContact"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Enter contact number"
+                    android:hint="@string/nr_person_contact_hint"
                     android:inputType="phone"
                     android:maxLength="10"
                     android:textSize="14sp" />
@@ -275,7 +275,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Emergency Contact Numbers *"
+                android:text="@string/nr_emergency_contacts"
                 android:textColor="@color/navy_primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -284,7 +284,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Contact numbers to call if person is found"
+                android:text="@string/nr_emergency_hint_sub"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 android:layout_marginBottom="8dp" />
@@ -308,7 +308,7 @@
                     android:id="@+id/etEmergencyContact1"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Emergency contact 1"
+                    android:hint="@string/nr_emergency_1"
                     android:inputType="phone"
                     android:maxLength="10"
                     android:textSize="14sp" />
@@ -333,7 +333,7 @@
                     android:id="@+id/etEmergencyContact2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Emergency contact 2"
+                    android:hint="@string/nr_emergency_2"
                     android:inputType="phone"
                     android:maxLength="10"
                     android:textSize="14sp" />
@@ -358,7 +358,7 @@
                     android:id="@+id/etEmergencyContact3"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Emergency contact 3"
+                    android:hint="@string/nr_emergency_3"
                     android:inputType="phone"
                     android:maxLength="10"
                     android:textSize="14sp" />
@@ -368,7 +368,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Photos of Missing Person *"
+                android:text="@string/nr_photos_title"
                 android:textColor="@color/navy_primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -377,7 +377,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Upload at least 1 photo (maximum 5)"
+                android:text="@string/nr_photos_sub"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 android:layout_marginBottom="12dp" />
@@ -431,7 +431,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Add"
+                                android:text="@string/nr_add"
                                 android:textSize="10sp"
                                 android:textColor="#3F51B5"
                                 android:layout_marginTop="4dp" />
@@ -670,7 +670,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="12dp"
-                android:text="📍 Capture GPS Location"
+                android:text="@string/nr_gps_btn"
                 android:textAllCaps="false"
                 app:cornerRadius="10dp"
                 app:strokeColor="@color/navy_primary"
@@ -694,7 +694,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="12dp"
-                android:text="📄 Upload Supporting Document (PDF)"
+                android:text="@string/nr_pdf_btn"
                 android:textAllCaps="false"
                 app:cornerRadius="10dp"
                 app:strokeColor="#FF9800"
@@ -714,7 +714,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Case Description *"
+                android:text="@string/nr_desc_title"
                 android:textColor="@color/navy_primary"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -738,7 +738,7 @@
                     android:id="@+id/etDescription"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Describe the circumstances, last seen location, clothing, etc."
+                    android:hint="@string/nr_desc_hint"
                     android:inputType="textMultiLine"
                     android:minLines="4"
                     android:maxLines="8"
@@ -752,7 +752,7 @@
                 android:id="@+id/btnSubmit"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:text="Submit Report"
+                android:text="@string/nr_submit"
                 android:textAllCaps="false"
                 android:textSize="16sp"
                 android:textStyle="bold"

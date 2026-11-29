@@ -21,3 +21,4 @@ __pycache__/
 police-portal/config.js
 backend/aws/.aws-sam/
 backend/aws/samconfig.toml
+/.idea

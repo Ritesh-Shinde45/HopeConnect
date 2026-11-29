@@ -25,7 +25,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Command Center Controls"
+                android:text="@string/admin_controls_title"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:textColor="@color/text_primary"
@@ -49,7 +49,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="AI &amp; CCTV Alerts"
+                        android:text="@string/admin_ai_cctv_alerts"
                         android:textSize="11sp"
                         android:textColor="@color/text_secondary"/>
                     <TextView
@@ -63,7 +63,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Tap to dispatch"
+                        android:text="@string/admin_tap_dispatch"
                         android:textSize="10sp"
                         android:textColor="@color/text_tertiary"/>
                 </LinearLayout>
@@ -80,7 +80,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Sighting Leads"
+                        android:text="@string/admin_sighting_leads"
                         android:textSize="11sp"
                         android:textColor="@color/text_secondary"/>
                     <TextView
@@ -94,7 +94,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Review citizen tips"
+                        android:text="@string/admin_review_tips"
                         android:textSize="10sp"
                         android:textColor="@color/text_tertiary"/>
                 </LinearLayout>
@@ -118,20 +118,20 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Police Portal"
+                        android:text="@string/admin_police_portal"
                         android:textSize="11sp"
                         android:textColor="@color/text_secondary"/>
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="72h Triage"
+                        android:text="@string/admin_72h_triage"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:textColor="#1D4ED8"/>
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Verify FIR &amp; Dispatch"
+                        android:text="@string/admin_verify_dispatch"
                         android:textSize="10sp"
                         android:textColor="@color/text_tertiary"/>
                 </LinearLayout>
@@ -148,20 +148,20 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Official Report"
+                        android:text="@string/admin_official_report"
                         android:textSize="11sp"
                         android:textColor="@color/text_secondary"/>
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="+ New Case"
+                        android:text="@string/admin_new_case"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:textColor="#15803D"/>
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Publish active directly"
+                        android:text="@string/admin_publish_directly"
                         android:textSize="10sp"
                         android:textColor="@color/text_tertiary"/>
                 </LinearLayout>
@@ -171,7 +171,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Platform Analytics"
+                android:text="@string/admin_platform_analytics"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="@color/text_primary"
@@ -196,7 +196,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Total Users"
+                        android:text="@string/admin_total_users"
                         android:textSize="11sp"
                         android:textColor="@color/text_secondary"/>
                     <TextView
@@ -210,7 +210,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="All registered"
+                        android:text="@string/admin_all_registered"
                         android:textSize="10sp"
                         android:textColor="@color/text_tertiary"/>
                 </LinearLayout>
@@ -227,7 +227,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Announcements"
+                        android:text="@string/notif_tab_announcements"
                         android:textSize="11sp"
                         android:textColor="@color/text_secondary"/>
                     <TextView
@@ -241,7 +241,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="All time"
+                        android:text="@string/admin_all_time"
                         android:textSize="10sp"
                         android:textColor="@color/text_tertiary"/>
                 </LinearLayout>
@@ -266,7 +266,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Blocked Users"
+                        android:text="@string/admin_blocked_users"
                         android:textSize="11sp"
                         android:textColor="@color/text_secondary"/>
                     <TextView
@@ -280,7 +280,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Suspended accounts"
+                        android:text="@string/admin_suspended_accounts"
                         android:textSize="10sp"
                         android:textColor="@color/text_tertiary"/>
                 </LinearLayout>
@@ -297,7 +297,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Total Reports"
+                        android:text="@string/admin_total_reports"
                         android:textSize="11sp"
                         android:textColor="@color/text_secondary"/>
                     <TextView
@@ -311,7 +311,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="All time"
+                        android:text="@string/admin_all_time"
                         android:textSize="10sp"
                         android:textColor="@color/text_tertiary"/>
                 </LinearLayout>
@@ -336,7 +336,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Pending Approval"
+                        android:text="@string/admin_pending_approval"
                         android:textSize="11sp"
                         android:textColor="@color/text_secondary"/>
                     <TextView
@@ -350,7 +350,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Needs review"
+                        android:text="@string/admin_needs_review"
                         android:textSize="10sp"
                         android:textColor="@color/text_tertiary"/>
                 </LinearLayout>
@@ -367,7 +367,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Resolved Cases"
+                        android:text="@string/admin_resolved_cases"
                         android:textSize="11sp"
                         android:textColor="@color/text_secondary"/>
                     <TextView
@@ -381,7 +381,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Found + Resolved"
+                        android:text="@string/admin_found_resolved"
                         android:textSize="10sp"
                         android:textColor="@color/text_tertiary"/>
                 </LinearLayout>
@@ -467,7 +467,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Case Breakdown"
+                    android:text="@string/admin_case_breakdown"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_primary"
@@ -488,7 +488,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Approved"
+                            android:text="@string/admin_approved"
                             android:textSize="12sp"
                             android:textColor="@color/text_secondary"/>
                         <TextView
@@ -526,7 +526,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Pending"
+                            android:text="@string/help_pending"
                             android:textSize="12sp"
                             android:textColor="@color/text_secondary"/>
                         <TextView
@@ -564,7 +564,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Flagged Fake"
+                            android:text="@string/admin_flagged_fake"
                             android:textSize="12sp"
                             android:textColor="@color/text_secondary"/>
                         <TextView
@@ -601,7 +601,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Resolved"
+                            android:text="@string/ach_resolved"
                             android:textSize="12sp"
                             android:textColor="@color/text_secondary"/>
                         <TextView
@@ -643,14 +643,14 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Recent Activity"
+                        android:text="@string/admin_recent_activity"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/text_primary"/>
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Last 5 reports"
+                        android:text="@string/admin_last_5_reports"
                         android:textSize="11sp"
                         android:textColor="@color/text_tertiary"/>
                 </LinearLayout>
@@ -665,7 +665,7 @@
                     android:id="@+id/tv_log_empty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="No recent activity"
+                    android:text="@string/admin_no_recent_activity"
                     android:gravity="center"
                     android:padding="16dp"
                     android:textSize="13sp"

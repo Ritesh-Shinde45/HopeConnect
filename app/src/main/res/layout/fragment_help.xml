@@ -47,7 +47,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Your Helps"
+                    android:text="@string/help_title"
                     android:textColor="@color/white"
                     android:textSize="20sp"
                     android:textStyle="bold"/>
@@ -55,7 +55,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="People you've assisted finding their families"
+                    android:text="@string/help_subtitle"
                     android:textColor="@color/muted_text"
                     android:textSize="12sp"
                     android:layout_marginTop="2dp"/>
@@ -93,7 +93,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Total"
+                    android:text="@string/help_total"
                     android:textColor="@color/muted_text"
                     android:textSize="10sp"
                     android:layout_marginTop="2dp"/>
@@ -122,7 +122,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Confirmed"
+                    android:text="@string/help_confirmed"
                     android:textColor="@color/muted_text"
                     android:textSize="10sp"
                     android:layout_marginTop="2dp"/>
@@ -150,7 +150,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Pending"
+                    android:text="@string/help_pending"
                     android:textColor="@color/muted_text"
                     android:textSize="10sp"
                     android:layout_marginTop="2dp"/>
@@ -163,7 +163,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="RECENT HELPS"
+        android:text="@string/help_recent"
         android:textColor="#A0A5BF"
         android:textSize="10sp"
         android:textAllCaps="true"
@@ -203,7 +203,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="No helps yet"
+            android:text="@string/help_empty_title"
             android:textColor="@color/navy_primary"
             android:textSize="16sp"
             android:textStyle="bold"
@@ -214,7 +214,7 @@
             android:id="@+id/tvEmptyHelpMsg"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="When you spot a missing person and the reporter confirms your help, it will appear here."
+            android:text="@string/help_empty_desc"
             android:textColor="#9FA5C0"
             android:textSize="13sp"
             android:gravity="center"

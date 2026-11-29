@@ -36,7 +36,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerInParent="true"
-                android:text="About HopeConnect"
+                android:text="@string/about_hopeconnect"
                 android:textColor="#FFFFFF"
                 android:textSize="20sp"
                 android:textStyle="bold" />
@@ -515,7 +515,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:layout_marginBottom="24dp"
-            android:text="© 2026 HopeConnect · Built with ❤️ for India"
+            android:text="@string/home_footer"
             android:textColor="@color/nav_unselected"
             android:textSize="13sp" />
 

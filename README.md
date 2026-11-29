@@ -1,283 +1,196 @@
 # HopeConnect
- 
-**An Android app that helps families, volunteers and police find missing persons in India.**
- 
-> Over 100,000 people go missing in India every year. HopeConnect exists so that no family has to wait in silence during the first 72 hours.
- 
-HopeConnect combines on-device face recognition with community reporting. Anyone can file a report with a photo and location. The app compares faces on the phone and shows possible matches. Every report is checked by an admin before it goes public.
- 
-Next, we are adding a police portal and a system that scans publicly available CCTV cameras. Both are on the roadmap below.
- 
-## Download
- 
-- [HopeConnect APK (v1.0.3)](https://github.com/Ritesh-Shinde45/HopeConnect-App/releases/download/v1.0.3/HopeConnect.apk)
-- [HopeConnect app repository](https://github.com/Ritesh-Shinde45/HopeConnect-App.git)
-Works on Android 7.0 and above.
- 
-## Features
- 
-**Face matching**
-The app uses MobileFaceNet through TensorFlow Lite. It scans stored reports and shows likely matches. Face comparison runs fully on the device, so it works without internet.
- 
-**Reporting with GPS**
-Users file reports with photos, live GPS location, age, gender and the place where the person was last seen.
- 
-**Admin moderation**
-Admins review every report before it is published. This keeps spam and false entries out of the database.
- 
-**Witness chat**
-Families and volunteers can talk inside the app. Personal phone numbers stay hidden.
- 
-**Notifications**
-Users get alerts for case matches, report updates and admin announcements.
- 
-**Achievements**
-Volunteers earn recognition for verified leads and community help.
- 
-## Tech stack
- 
-| Layer        | Technology                                      |
-|--------------|-------------------------------------------------|
-| Mobile       | Android (Kotlin and Java), XML, Material Design 3 |
-| Backend      | Appwrite (database and storage)                 |
-| AI and ML    | TensorFlow Lite, MobileFaceNet                  |
-| Architecture | Modular clean architecture                      |
-| Build system | Gradle (Kotlin DSL)                             |
- 
-## Architecture
- 
+
+**An Android & AWS cloud platform that helps families, volunteers, and police reunite missing persons in India within the critical first 72 hours.**
+
+> Over 1,00,000+ people go missing in India every year. HopeConnect exists so that no family has to wait in silence during the critical 72-hour search window.
+
+HopeConnect combines **on-device AI face recognition (MobileFaceNet TFLite)**, **AWS Free-Tier serverless backend & Amazon Rekognition**, a **Police & Authority Portal (Web + In-App)**, an **Admin Command Console**, **Live CCTV Feed Demo Scanner**, **native Android system notifications**, and **complete English / Hindi / Marathi localization**.
+
+---
+
+## Download & Repository
+
+- **APK Release**: [HopeConnect APK (v1.0.3)](https://github.com/Ritesh-Shinde45/HopeConnect-App/releases/download/v1.0.3/HopeConnect.apk)
+- **Repository**: [HopeConnect on GitHub](https://github.com/Ritesh-Shinde45/HopeConnect-App.git)
+- **Supported Android**: Android 7.0+ (API 24–35)
+
+---
+
+## Core Capabilities
+
+### 1. Citizen & Community Mobile App (Android)
+- **Missing Person Reporting**: Upload up to 5 photos, capture live GPS coordinates, add up to 3 emergency contacts, attach supporting PDF documents, and file reports directly to AWS S3 + DynamoDB.
+- **72-Hour Critical Window Priority**: Urgent cases (`< 24h` / `< 72h`) display live countdown badges and rise to top triage queues.
+- **Offline On-Device AI Face Matching (`MobileFaceNet.tflite`)**: Compares faces locally via TensorFlow Lite without sending private gallery images externally when offline, with optional **AWS Rekognition Cloud Face Match**.
+- **Community Sighting Alerts & Verification**: Citizens tap *"I've Seen This Person!"* to share location/contact leads. Reporters can call/chat with watchers and confirm resolved helps to award community achievement badges.
+- **Private In-App Chat**: Reporters, families, and witnesses communicate in real time without exposing personal phone numbers.
+- **Notifications + Android System Tray Alerts**:
+  - Clean categorized Notifications screen (`Announcements`, `All Reports`, `Mine`) with persistent read state and dark/light mode support.
+  - Native **Android Notification Panel alerts** (`SystemNotificationHelper` + `NotificationSyncJobService`) notify users on Admin Announcements, sighting tips, police verification, and case status changes.
+- **Multilingual UI (English, हिंदी, मराठी)**: Complete app-wide localization across navigation, Home, Explore, Face Match, New Report, Case Details, Notifications, Profile, Auth, Chats, Police Portal, and Admin Console (`LocaleHelper` + `values/`, `values-hi/`, `values-mr/`).
+- **Email OTP Authentication (`$0` AWS Free Tier)**: Register/verify accounts or reset passwords using 6-digit email OTP backed by AWS Cognito + Lambda without paid SMS charges.
+
+### 2. Police & Authority Portal (`police-portal/` + `PoliceDashboardActivity`)
+- **Live AWS Sync**: Connects directly to Amazon API Gateway + DynamoDB + S3 + Rekognition (`Mode: Live AWS Sync`).
+- **72-Hour Triage & FIR Verification**: Review pending reports, attach official station & FIR numbers, verify & publish cases, or file official police cases directly as `active`.
+- **AI & CCTV Match Dispatch**: Review cloud/device face-match hits with similarity scores and dispatch alerts to stations and families.
+- **Live CCTV Demo Scanner Tab**: Stream a **laptop webcam**, **smartphone IP camera**, or **recorded `.mp4` clip** directly in the portal and run live frame capture against active missing-person reports via Amazon Rekognition (`/face-match`).
+- **CSV Export**: Export filtered triage reports directly from the web portal.
+
+### 3. Admin Command Console (`AdminDashboardActivity` + Fragments)
+- **Platform Analytics & Quick Actions**: Live user stats, blocked accounts, case status breakdown (`Pending`, `Approved`, `Found`, `Flagged Fake`, `Resolved`), recent activity feed, and 1-tap access to Police Portal, Sighting Leads, and AI/CCTV Alerts.
+- **Moderation & Case Controls**: Approve/reject/flag reports, mark found, delete spam cases, index case photos into Amazon Rekognition, or chat directly with reporters.
+- **User Role & Access Management**: Filter registered/suspended/admin/police users, suspend/reactivate accounts, and promote users to `Police` or `Admin`.
+- **Broadcast Announcements & Data Export**: Send real-time announcements to users (delivered to Android system tray + in-app Announcements tab) and export Users/Reports CSV or JSON.
+
+---
+
+## Architecture (100% AWS Serverless Free-Tier)
+
+HopeConnect migrated completely from Appwrite to a unified **AWS SAM** serverless stack (`backend/aws/template.yaml`):
+
+| Layer | AWS Service / Technology |
+|---|---|
+| **Mobile App** | Android (Java + Kotlin), Material 3, ViewBinding, Glide, OkHttp, Gson, TFLite |
+| **API Layer** | Amazon API Gateway HTTP API (`HttpApi`) |
+| **Compute** | AWS Lambda (`AuthUsersFunction`, `ReportsFunction`, `MediaPresignFunction`, `FaceMatchFunction`, `CommunityFunction`) |
+| **Database** | Amazon DynamoDB (`Users`, `Reports`, `Sightings`, `Notifications`, `Helps`, `Announcements`, `Chats`, `Messages`, `CctvAlerts`) |
+| **Media Storage** | Amazon S3 (`MediaBucket` via presigned PUT/GET URLs via `AwsStorageHelper`) |
+| **Authentication** | Amazon Cognito (`UserPool`, `UserPoolClient`, Email OTP verification & password recovery) |
+| **Cloud AI & CCTV** | Amazon Rekognition (`SearchFacesByImage`, `IndexFaces`, `CompareFaces`) |
+| **Web Portal** | Vanilla HTML/CSS/JS (`police-portal/`) with live browser webcam + file frame scanner |
+| **CLI CCTV Worker** | Python OpenCV + Boto3/API worker (`backend/cctv_scanner/demo_live_feed.py`) |
+
+---
+
+## Project Structure
+
+```text
+hoppeconnect/
+├── app/
+│   ├── build.gradle.kts
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml
+│       │   ├── assets/
+│       │   │   └── MobileFaceNet.tflite
+│       │   ├── java/com/ritesh/hoppeconnect/
+│       │   │   ├── AwsApiClient.java                # Central AWS HTTP API client
+│       │   │   ├── AwsStorageHelper.java            # S3 presigned media upload/URLs
+│       │   │   ├── LocaleHelper.java                # EN / HI / MR app-wide switching
+│       │   │   ├── SystemNotificationHelper.java    # Android system tray channels & alerts
+│       │   │   ├── NotificationSyncJobService.java  # 15-min background notification poller
+│       │   │   ├── FaceMatcherHelper.java           # On-device TFLite MobileFaceNet matcher
+│       │   │   ├── MainActivity.java / ExploreActivity.java / ProfileActivity.java
+│       │   │   ├── NewReportActivity.java / MissedPersonDetailActivity.java
+│       │   │   ├── NotificationActivity.java / ChatsActivity.java / ChatRoomActivity.java
+│       │   │   ├── PoliceDashboardActivity.java / AdminDashboardActivity.java
+│       │   │   └── ... (Fragments, Adapters, Models)
+│       │   └── res/
+│       │       ├── layout/                          # Material 3 light & night-mode layouts
+│       │       ├── values/strings.xml               # English strings
+│       │       ├── values-hi/strings.xml            # Hindi strings
+│       │       └── values-mr/strings.xml            # Marathi strings
+│       └── test/
+├── backend/
+│   ├── aws/
+│   │   ├── template.yaml                            # AWS SAM infrastructure definition
+│   │   ├── samconfig.toml
+│   │   ├── lambdas/
+│   │   │   ├── common.py
+│   │   │   ├── auth_handler.py                      # Users, roles, Cognito Email OTP
+│   │   │   ├── reports_handler.py                   # Cases, sightings, 72h sorting
+│   │   │   ├── media_handler.py                     # Presigned S3 upload/download
+│   │   │   ├── face_match_handler.py                # Amazon Rekognition face indexing/matching
+│   │   │   └── community_handler.py                 # Notifications, Helps, Announcements, Chats
+│   │   ├── migrate_appwrite_to_aws.py               # Legacy Appwrite -> AWS DynamoDB/S3 migrator
+│   │   └── tests/
+│   └── cctv_scanner/
+│       ├── scanner.py                               # Frame sampler & Rekognition match runner
+│       ├── demo_live_feed.py                        # Hackathon live feed (webcam / mobile / mp4)
+│       └── tests/
+├── police-portal/
+│   ├── index.html                                   # Police Web Portal UI (Queue, Alerts, Live CCTV, Upload)
+│   ├── app.js                                       # Live AWS API integration + webcam/video scanner
+│   ├── styles.css
+│   ├── config.example.js
+│   └── start_portal.bat
+├── local.properties.example
+├── ROADMAP.md
+└── README.md
 ```
-HopeConnect
-│
-├── Activities
-│   ├── LoginActivity
-│   ├── RegisterActivity
-│   ├── MainActivity
-│   ├── ExploreActivity
-│   ├── ProfileActivity
-│   ├── NewReportActivity
-│   ├── MissedPersonDetailActivity
-│   ├── ChatsActivity and ChatRoomActivity
-│   └── AdminDashboardActivity
-│
-├── Fragments
-│   ├── MatchFragment         (face matching)
-│   ├── MissedFragment        (browse missing persons)
-│   ├── HelpFragment          (community help logs)
-│   └── AchievementFragment   (volunteer achievements)
-│
-├── Models
-│   ├── ReportModel
-│   ├── UserModel
-│   ├── HelpModel
-│   └── NotificationModel
-│
-├── Adapters
-│   ├── ReportAdapter
-│   ├── ChatAdapter
-│   └── FaceMatchResultAdapter
-│
-├── Services
-│   ├── AppwriteService.kt    (backend singleton)
-│   └── AppwriteHelper.kt     (database utilities)
-│
-└── ML model
-    └── assets/MobileFaceNet.tflite
+
+---
+
+## Setup & Deployment
+
+### 1. Deploy AWS Serverless Backend (Optional if using shared endpoint)
+
+```bash
+cd backend/aws
+sam build
+sam deploy --guided
 ```
- 
-## Project structure
- 
-```
-app/
-│
-├── src/main/
-│   │
-│   ├── java/com/ritesh/hoppeconnect/
-│   │   ├── activities/
-│   │   ├── fragments/
-│   │   ├── adapters/
-│   │   ├── models/
-│   │   ├── AppwriteService.kt
-│   │   └── AppwriteHelper.kt
-│   │
-│   ├── res/
-│   │   ├── layout/
-│   │   ├── drawable/
-│   │   ├── values/
-│   │   └── raw/
-│   │       └── loading.gif
-│   │
-│   └── assets/
-│       └── MobileFaceNet.tflite
-│
-├── build.gradle.kts
-└── local.properties.example
-```
- 
-## Setup
- 
-### Requirements
- 
-- Android Studio Hedgehog or newer
-- An Android device or emulator (API 24 or higher)
-- An Appwrite account at https://cloud.appwrite.io
-### Steps
- 
-1. Clone the repository:
-```
-   git clone https://github.com/Ritesh-Shinde45/HopeConnect.git
-```
- 
-2. Open the project in Android Studio.
-3. Copy the example config file:
-```
+
+Note the stack outputs (`ApiEndpoint`, `UserPoolId`, `UserPoolClientId`).
+
+### 2. Configure & Build Android App
+
+1. Copy the template config file:
+   ```bash
    cp local.properties.example local.properties
+   ```
+2. Fill in your AWS API Gateway & Cognito details inside `local.properties` (never commit `local.properties`):
+   ```properties
+   sdk.dir=C\:\\Users\\<user>\\AppData\\Local\\Android\\Sdk
+   AWS_API_ENDPOINT=https://your-api-id.execute-api.ap-south-1.amazonaws.com
+   AWS_REGION=ap-south-1
+   AWS_COGNITO_USER_POOL_ID=ap-south-1_xxxxxxxxx
+   AWS_COGNITO_CLIENT_ID=xxxxxxxxxxxxxxxxxxxxxxxxxx
+   ADMIN_EMAIL=your_admin_email@example.com
+   ```
+3. Build & run unit tests:
+   ```bash
+   ./gradlew assembleDebug testDebugUnitTest
+   ```
+4. Open in Android Studio Hedgehog+ or install `app/build/outputs/apk/debug/app-debug.apk` on an Android device (API 24+).
+
+### 3. Run Police Web Portal & Live CCTV Demo
+
+1. Copy `police-portal/config.example.js` to `police-portal/config.js` and set `apiBaseUrl` to your API Gateway URL.
+2. Launch the local portal:
+   ```cmd
+   cd police-portal
+   start_portal.bat
+   ```
+   Open **Live CCTV Demo** tab to test with a **laptop webcam** or **`.mp4` video file**, OR run the Python CLI scanner with an IP Webcam smartphone stream:
+   ```bash
+   python backend/cctv_scanner/demo_live_feed.py --mobile-url http://<phone-ip>:8080/video
+   # or --webcam 0 / --video sample.mp4
+   ```
+
+### 4. Run Backend Tests
+
+```bash
+python -m unittest discover -s backend/aws/tests -v
+python -m unittest discover -s backend/cctv_scanner/tests -v
 ```
- 
-4. Add your own Appwrite details to `local.properties`:
-```
-   APPWRITE_PROJECT_ID=your_project_id
-   APPWRITE_DB_ID=your_database_id
-   APPWRITE_USERS_BUCKET_ID=your_users_bucket_id
-   APPWRITE_REPORT_BUCKET_ID=your_report_bucket_id
-   APPWRITE_CHAT_BUCKET_ID=your_chat_bucket_id
-   ADMIN_EMAIL=your_admin_email
-```
- 
-5. Sync Gradle: **File > Sync Project with Gradle Files**.
-6. Press **Run** on your device or emulator.
-`local.properties` is listed in `.gitignore`. It holds private credentials, so never commit it.
- 
-## Engineering notes
- 
-**Using Appwrite from Java**
-The latest Appwrite SDK is built for Kotlin and does not work with Java directly. We wrote a Kotlin service layer (`AppwriteService.kt` and `AppwriteHelper.kt`). It turns async coroutines into synchronous calls, so the existing Java code can use the backend without changes.
- 
-**Fast face matching on mid-range phones**
-We chose MobileFaceNet because it is small. It compares face embeddings in real time without noticeable lag or battery drain.
- 
-**Keeping data clean**
-Every report needs admin approval before it appears publicly. Families and authorities can trust what they see.
- 
-**Handling secrets**
-Backend credentials are read at build time through `BuildConfig` from `local.properties`. Nothing is hardcoded. We also cleaned the git history before making the repository public.
- 
-## Roadmap
- 
-The plan has four phases. Each phase builds on the one before it.
- 
-### Phase 1: Move to AWS
- 
-Appwrite works for the prototype. For police and large-scale use we need a stronger backend.
- 
-```
-Appwrite                    AWS
-─────────────────────────────────────────────
-Database            ->      DynamoDB
-File storage        ->      S3
-Authentication      ->      Cognito
-```
- 
-Result: one cloud backend that the app, the police portal and the CCTV system can all share.
- 
-### Phase 2: Police portal and cloud AI
- 
-Police stations get a web portal to manage reports and act on them.
- 
-**What police can do**
-- Sign in with a verified police account (Cognito with role-based access)
-- Upload missing person reports, including the FIR number
-- Review reports filed by families and volunteers
-- Update case status (open, under investigation, found, closed)
-- Add notes and record the action taken
-- Request more details from the family
-- Get an alert when a face match or CCTV match is found
-**What families see**
-- The same case, with status updates from the police
-- Their uploaded report linked to the official record
-**Cloud AI and APIs**
-```
-Face matching on the cloud   ->   AWS Lambda + Amazon Rekognition
-REST APIs                    ->   Amazon API Gateway
-Backend services             ->   AWS EC2 or ECS
-```
- 
-On-device matching stays in the app. The cloud adds matching across all cases and districts.
- 
-### Phase 3: Public CCTV scanning
- 
-This is the main new idea. The system will keep scanning publicly available CCTV cameras and look for people on the active missing persons list.
- 
-```
-Public CCTV feeds
-      │
-      ▼
-Frame sampling service (ECS)
-      │   picks frames at set intervals
-      ▼
-Face detection and matching (Rekognition)
-      │   compares against active reports
-      ▼
-Confidence check
-      │   low scores are dropped
-      ▼
-Police review
-      │   a human confirms the match
-      ▼
-Alerts (Amazon SNS)
-      ├── Concerned police authority
-      └── Family that uploaded the report
-```
- 
-**Steps to build it**
-1. Keep a registry of public camera sources, with location and owner details.
-2. Build a service that reads each feed and samples frames.
-3. Detect faces and compare them with active missing person reports.
-4. Set a confidence threshold and send likely matches to a police review queue.
-5. After police confirm, send alerts through SNS with the camera location and time.
-6. Log every match and every action for audit.
-**Responsible use**
-- Only publicly available and legally accessible feeds are used.
-- A human at the police end confirms each match before any alert goes out.
-- Only the matched snapshot and its details are stored. Other footage is not kept.
-- Matches are shared only with the concerned authority and the family. They are never posted publicly.
-- Access and actions are logged.
-We will take legal and privacy advice before the pilot.
- 
-### Phase 4: Scale and expansion
- 
-- Web dashboard for authorities (AWS Amplify)
-- Real-time alerts (Amazon SNS)
-- Marathi and Hindi support
-- Integration with NGOs and existing police systems
-- Pilot in one district, then repeat in other districts and states
-## Contributing
- 
-Contributions are welcome.
- 
-1. Fork the repository.
-2. Create a branch:
-```
-   git checkout -b feature/your-feature-name
-```
-3. Make your changes.
-4. Commit with a clear message:
-```
-   git commit -m "feat: describe your change"
-```
-5. Push and open a pull request.
-Please set up `local.properties` before you run the app locally.
- 
+
+---
+
+## Responsible Use & Privacy
+
+- Only publicly accessible or authorized camera feeds are scanned in CCTV mode.
+- Every automated face match goes to the **Police Review Queue** for human verification before action.
+- Non-matching camera frames are discarded immediately without persistence.
+- Family notifications and witness chats hide personal contact numbers until emergency calls are initiated explicitly.
+
+---
+
 ## Developers
- 
-**Ritesh Shinde**, Cloud Security Learner. Building secure and reliable technology for social good.
-[LinkedIn](https://www.linkedin.com/in/ritesh--shinde/) | [GitHub](https://github.com/Ritesh-Shinde45)
 
-**Kishan Alladwar**, Data Science Learner. Thank you for the support throughout this project.
- 
+- **Ritesh Shinde** — Architecture, Android App, AWS Serverless Backend & Security  
+  [LinkedIn](https://www.linkedin.com/in/ritesh--shinde/) | [GitHub](https://github.com/Ritesh-Shinde45)
+- **Kishan Alladwar** — Data Science & ML Support
 
- 
-## Support
- 
-If HopeConnect is useful to you, please star the repository. It helps more people find the project and supports the goal of reuniting families.
- 
+If HopeConnect helps your project or community initiative, please consider starring the repository!

@@ -36,7 +36,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Announcements"
+            android:text="@string/notif_tab_announcements"
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="@color/white"
@@ -84,7 +84,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Send Announcement"
+                    android:text="@string/admin_send_announcement"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_primary"
@@ -157,7 +157,7 @@
                     style="@style/Widget.MaterialComponents.Button"
                     android:layout_width="match_parent"
                     android:layout_height="44dp"
-                    android:text="Send Notification"
+                    android:text="@string/admin_send_notification"
                     android:backgroundTint="@color/navy_primary"/>
             </LinearLayout>
 
@@ -172,7 +172,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Sent Announcements"
+                    android:text="@string/admin_sent_announcements"
                     android:textSize="15sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_primary"
@@ -182,7 +182,7 @@
                     android:id="@+id/tv_no_announcements"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="No announcements sent yet"
+                    android:text="@string/admin_no_announcements"
                     android:gravity="center"
                     android:padding="16dp"
                     android:textSize="13sp"

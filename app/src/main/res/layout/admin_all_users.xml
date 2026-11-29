@@ -31,7 +31,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Manage Users"
+            android:text="@string/admin_manage_users_title"
             android:textColor="@color/white"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -78,7 +78,7 @@
                 android:id="@+id/chip_all"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="All"
+                android:text="@string/frag_all"
                 android:checked="true"
                 style="@style/Widget.MaterialComponents.Chip.Filter"/>
 
@@ -86,7 +86,7 @@
                 android:id="@+id/chip_active"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Active"
+                android:text="@string/home_stat_active"
                 style="@style/Widget.MaterialComponents.Chip.Filter"/>
 
             <com.google.android.material.chip.Chip

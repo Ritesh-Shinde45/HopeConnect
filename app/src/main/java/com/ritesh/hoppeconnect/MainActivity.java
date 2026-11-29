@@ -117,6 +117,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         if (bottomNav != null) bottomNav.setSelectedItemId(R.id.nav_home);
         loadUserProfile();
+        SystemNotificationHelper.syncAndNotifyAsync(this);
     }
 
 
@@ -126,6 +127,13 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         ThemeHelper.applyStatusBarAppearance(this, true);
         registerPermissionLauncher();
+        SystemNotificationHelper.ensureChannels(this);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && !SystemNotificationHelper.hasPostPermission(this)
+                && permissionLauncher != null) {
+            permissionLauncher.launch(new String[]{Manifest.permission.POST_NOTIFICATIONS});
+        }
+        NotificationSyncJobService.schedulePeriodic(this);
         initializeViews();
         setupCasesRecyclerView();
         setupFilterButtons();
@@ -234,7 +242,7 @@ public class MainActivity extends AppCompatActivity {
                     if (tvStatHelps  != null) tvStatHelps.setText(String.valueOf(count));
                     if (tvTotalHelps != null) tvTotalHelps.setText(String.valueOf(count));
                     if (tvAchievementSubtitle != null)
-                        tvAchievementSubtitle.setText(" missing persons helped");
+                        tvAchievementSubtitle.setText(getString(R.string.home_missing_persons_helped));
                 });
             } catch (Exception e) {
                 Log.w(TAG, "stats helps: " + e.getMessage());
@@ -292,7 +300,7 @@ public class MainActivity extends AppCompatActivity {
 
         String cached = prefs.getString("user_display_name", "");
         if (!cached.isEmpty() && userName != null)
-            userName.setText("Hi, " + cached);
+            userName.setText(getString(R.string.home_hi_user, cached));
 
         if (userId == null) return;
 
@@ -309,7 +317,7 @@ public class MainActivity extends AppCompatActivity {
 
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
-                    if (userName != null) userName.setText("Hi, " + finalName);
+                    if (userName != null) userName.setText(getString(R.string.home_hi_user, finalName));
 
                     if (!url.isEmpty() && profileImage != null) {
                         Glide.with(MainActivity.this)
@@ -475,32 +483,32 @@ public class MainActivity extends AppCompatActivity {
 
         btnAllCases.setOnClickListener(v -> {
             selectFilter(btnAllCases, all);
-            if (txtMissingCases != null) txtMissingCases.setText("Approved Cases");
+            if (txtMissingCases != null) txtMissingCases.setText(getString(R.string.home_approved_cases));
             loadApprovedCases("all", null);
         });
         btnMissing.setOnClickListener(v -> {
             selectFilter(btnMissing, all);
-            if (txtMissingCases != null) txtMissingCases.setText("Active Missing Cases");
+            if (txtMissingCases != null) txtMissingCases.setText(getString(R.string.home_active_missing_cases));
             loadApprovedCases("missing", null);
         });
         btnFound.setOnClickListener(v -> {
             selectFilter(btnFound, all);
-            if (txtMissingCases != null) txtMissingCases.setText("Found Cases");
+            if (txtMissingCases != null) txtMissingCases.setText(getString(R.string.home_found_cases));
             loadApprovedCases("found", null);
         });
         btnChildren.setOnClickListener(v -> {
             selectFilter(btnChildren, all);
-            if (txtMissingCases != null) txtMissingCases.setText("Children Cases");
+            if (txtMissingCases != null) txtMissingCases.setText(getString(R.string.home_children_cases));
             loadApprovedCases("ageGroup", "Children");
         });
         btnAdults.setOnClickListener(v -> {
             selectFilter(btnAdults, all);
-            if (txtMissingCases != null) txtMissingCases.setText("Adults Cases");
+            if (txtMissingCases != null) txtMissingCases.setText(getString(R.string.home_adults_cases));
             loadApprovedCases("ageGroup", "Adults");
         });
         btnElderly.setOnClickListener(v -> {
             selectFilter(btnElderly, all);
-            if (txtMissingCases != null) txtMissingCases.setText("Elderly Cases");
+            if (txtMissingCases != null) txtMissingCases.setText(getString(R.string.home_elderly_cases));
             loadApprovedCases("ageGroup", "Elderly");
         });
     }

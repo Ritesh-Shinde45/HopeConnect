@@ -82,7 +82,7 @@
                 android:id="@+id/tvOtherUsername"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="tap to view info"
+                android:text="@string/chat_tap_info"
                 android:textColor="#B2DFDB"
                 android:textSize="12sp"/>
         </LinearLayout>
@@ -128,7 +128,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Photo"
+                android:text="@string/chat_photo"
                 android:textSize="10sp"
                 android:textColor="#333333"
                 android:layout_marginTop="4dp"/>
@@ -151,7 +151,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="File"
+                android:text="@string/chat_file"
                 android:textSize="10sp"
                 android:textColor="#333333"
                 android:layout_marginTop="4dp"/>
@@ -173,7 +173,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Location"
+                android:text="@string/chat_location"
                 android:textSize="10sp"
                 android:textColor="#333333"
                 android:layout_marginTop="4dp"/>
@@ -209,7 +209,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/bg_message_input"
-            android:hint="Type a message"
+            android:hint="@string/chat_type_hint"
             android:textColorHint="@color/brand_secondary2"
             android:textColor="@color/brand_secondary2"
             android:textSize="15sp"

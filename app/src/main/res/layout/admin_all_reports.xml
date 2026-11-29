@@ -29,7 +29,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="All Reports"
+            android:text="@string/admin_all_reports_title"
             android:textColor="@color/white"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -105,25 +105,25 @@
                 android:id="@+id/chip_status_all"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="All"/>
+                android:text="@string/frag_all"/>
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_status_pending"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Pending"/>
+                android:text="@string/help_pending"/>
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_status_active"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Active"/>
+                android:text="@string/home_stat_active"/>
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_status_found"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Found"/>
+                android:text="@string/home_filter_found"/>
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_status_rejected"
@@ -186,7 +186,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="No reports found"
+                    android:text="@string/frag_no_reports"
                     android:textSize="16sp"/>
             </LinearLayout>
 

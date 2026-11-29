@@ -35,7 +35,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerInParent="true"
-                android:text="Edit Profile"
+                android:text="@string/edit_profile"
                 android:textColor="@color/white"
                 android:textSize="20sp"
                 android:textStyle="bold" />
@@ -81,7 +81,7 @@
                 android:layout_below="@id/btnChangePhoto"
                 android:layout_centerHorizontal="true"
                 android:layout_marginTop="1dp"
-                android:text="Change Photo"
+                android:text="@string/ep_change_photo"
                 android:textColor="@color/url_text"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -108,7 +108,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Full Name"
+                    android:text="@string/ep_full_name"
                     android:textColor="#212121"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -125,7 +125,7 @@
                         android:id="@+id/etFullName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Enter your full name"
+                        android:hint="@string/ep_full_name_hint"
                         android:inputType="textPersonName"
                         android:padding="12dp"
                         android:textSize="16sp" />
@@ -135,7 +135,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Email"
+                    android:text="@string/ep_email"
                     android:textColor="#212121"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -152,7 +152,7 @@
                         android:id="@+id/etEmail"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Enter your email"
+                        android:hint="@string/ep_email_hint"
                         android:inputType="textEmailAddress"
                         android:padding="12dp"
                         android:textSize="16sp" />
@@ -162,7 +162,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Phone Number"
+                    android:text="@string/ep_phone"
                     android:textColor="#212121"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -179,7 +179,7 @@
                         android:id="@+id/etPhone"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Enter your phone number"
+                        android:hint="@string/ep_phone_hint"
                         android:inputType="phone"
                         android:padding="12dp"
                         android:textSize="16sp" />
@@ -189,7 +189,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Location"
+                    android:text="@string/ep_location"
                     android:textColor="#212121"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -206,7 +206,7 @@
                         android:id="@+id/etLocation"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Enter your location"
+                        android:hint="@string/ep_location_hint"
                         android:inputType="textPostalAddress"
                         android:padding="12dp"
                         android:textSize="16sp" />
@@ -216,7 +216,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Bio"
+                    android:text="@string/ep_bio"
                     android:textColor="#212121"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -233,7 +233,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="top"
-                        android:hint="Tell us about yourself"
+                        android:hint="@string/ep_bio_hint"
                         android:inputType="textMultiLine"
                         android:lines="4"
                         android:padding="12dp"
@@ -251,7 +251,7 @@
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="24dp"
             android:backgroundTint="@color/navy_primary"
-            android:text="Save Changes"
+            android:text="@string/ep_save"
             android:textColor="@color/white"
             android:textSize="16sp"
             android:textStyle="bold"

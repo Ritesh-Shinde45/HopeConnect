@@ -5,25 +5,23 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F5F5F5">
+    android:background="@color/background">
+
     <View
         android:id="@+id/statusBarSpacer"
         android:layout_width="match_parent"
         android:layout_height="34dp"
-        android:background="@color/navy_primary"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
-    <!-- Toolbar -->
+        android:background="#1A1F3C" />
+
+    <!-- Header Toolbar -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="60dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="12dp"
-        android:paddingEnd="16dp"
-        android:background="@color/navy_primary"
-        >
+        android:paddingStart="10dp"
+        android:paddingEnd="14dp"
+        android:background="#1A1F3C">
 
         <ImageButton
             android:id="@+id/btnBack"
@@ -31,106 +29,161 @@
             android:layout_height="40dp"
             android:src="@drawable/ic_back"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Back"
-            app:tint="@color/white" />
+            android:contentDescription="@string/cd_back"
+            app:tint="#FFFFFF" />
 
-        <TextView
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Notifications"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:textColor="@color/white"
-            android:layout_marginStart="8dp"/>
+            android:orientation="vertical"
+            android:layout_marginStart="6dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/notifications_title"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/notif_header_subtitle"
+                android:textSize="11sp"
+                android:textColor="#B8C0E0" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/btnMarkAllRead"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Mark all read"
-            android:textSize="13sp"
-            android:textColor="@color/status_info"
-            android:padding="8dp"/>
+            android:text="@string/notif_mark_all_read"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:background="@drawable/bg_pill_translucent_white"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp" />
     </LinearLayout>
 
-    <!-- Tab strip -->
+    <!-- Category Tabs -->
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:layout_height="48dp"
+        android:background="@color/bg_primary"
         app:tabMode="fixed"
         app:tabGravity="fill"
         app:tabTextColor="@color/text_tertiary"
-        app:tabSelectedTextColor="@color/navy_primary"
-        app:tabIndicatorColor="@color/status_info"
+        app:tabSelectedTextColor="@color/brand_primary"
+        app:tabIndicatorColor="@color/accent_blue"
         app:tabIndicatorHeight="3dp"
-        app:tabTextAppearance="@android:style/TextAppearance.Small"/>
+        app:tabIndicatorFullWidth="false" />
 
-    <!-- Unread count -->
-    <TextView
-        android:id="@+id/tvUnreadCount"
-        android:layout_width="wrap_content"
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/border_light" />
+
+    <!-- Subheader status bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="4dp"
-        android:text="0 unread"
-        android:textSize="12sp"
-        android:textColor="@color/text_secondary"/>
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="6dp">
 
-    <!-- Progress -->
+        <TextView
+            android:id="@+id/tvUnreadCount"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/notif_all_caught_up"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/text_secondary" />
+
+        <TextView
+            android:id="@+id/btnRefreshNotifs"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/notif_refresh"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/accent_blue"
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp" />
+    </LinearLayout>
+
+    <!-- Loading Indicator -->
     <ProgressBar
         android:id="@+id/progressNotif"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="24dp"
-        android:visibility="gone"/>
+        android:layout_marginTop="32dp"
+        android:visibility="gone" />
 
-    <!-- Empty state -->
+    <!-- Empty State -->
     <LinearLayout
         android:id="@+id/emptyState"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="vertical"
         android:gravity="center"
-        android:paddingTop="60dp"
+        android:padding="32dp"
         android:visibility="gone">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="🔔"
-            android:textSize="52sp"/>
+        <FrameLayout
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:background="@drawable/bg_notif_badge">
+
+            <ImageView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_notifications"
+                app:tint="@color/accent_blue" />
+        </FrameLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="No notifications yet"
-            android:textSize="16sp"
+            android:text="@string/notif_empty_title"
+            android:textSize="17sp"
             android:textStyle="bold"
-            android:textColor="#444444"
-            android:layout_marginTop="12dp"/>
+            android:textColor="@color/text_primary"
+            android:layout_marginTop="16dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Nothing here for this category"
+            android:text="@string/notif_empty_subtitle"
             android:textSize="13sp"
             android:textColor="@color/text_tertiary"
             android:gravity="center"
-            android:layout_marginTop="6dp"/>
+            android:layout_marginTop="6dp" />
     </LinearLayout>
 
-    <!-- List -->
+    <!-- Notification List -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvNotifications"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:paddingTop="4dp"
         android:paddingBottom="16dp"
-        android:clipToPadding="false"/>
+        android:clipToPadding="false" />
 
 </LinearLayout>

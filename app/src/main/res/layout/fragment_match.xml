@@ -22,7 +22,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Face Match"
+                android:text="@string/match_title"
                 android:textSize="26sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorOnSurface"
@@ -31,7 +31,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Upload a photo to search matching missing person reports"
+                android:text="@string/match_subtitle"
                 android:textSize="14sp"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="20dp"/>
@@ -67,7 +67,7 @@
                     android:layout_width="0dp"
                     android:layout_height="52dp"
                     android:layout_weight="1"
-                    android:text="Select Photo"
+                    android:text="@string/match_select_photo"
                     android:textSize="14sp"
                     app:icon="@drawable/ic_camera"
                     app:cornerRadius="12dp"
@@ -79,7 +79,7 @@
                     android:layout_width="0dp"
                     android:layout_height="52dp"
                     android:layout_weight="1"
-                    android:text="Start Match"
+                    android:text="@string/match_start_match"
                     android:textSize="14sp"
                     app:cornerRadius="12dp"
                     android:enabled="false"
@@ -93,7 +93,7 @@
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:text="Search Options and Filters"
+                android:text="@string/match_options"
                 android:textSize="14sp"
                 app:cornerRadius="12dp"
                 android:layout_marginBottom="16dp"/>
@@ -116,7 +116,7 @@
                         android:id="@+id/tvStatus"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Select a photo to begin"
+                        android:text="@string/match_select_to_begin"
                         android:textSize="14sp"
                         android:textColor="?attr/colorOnSurface"
                         android:layout_marginBottom="8dp"/>
@@ -160,7 +160,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Matches"
+                        android:text="@string/match_results"
                         android:textSize="18sp"
                         android:textStyle="bold"
                         android:textColor="?attr/colorOnSurface"/>
@@ -196,7 +196,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="No results found"
+                    android:text="@string/match_no_results"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     android:textColor="?attr/colorOnSurface"
@@ -206,7 +206,7 @@
                     android:id="@+id/tvEmptyHint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Try a clearer photo or a wider search area"
+                    android:text="@string/match_try_clearer"
                     android:textSize="13sp"
                     android:gravity="center"
                     android:textColor="?attr/colorOnSurfaceVariant"/>

@@ -11,6 +11,8 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -24,22 +26,29 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class NotificationActivity extends AppCompatActivity {
 
-    private static final String TAG   = "NotificationActivity";
-    private static final String PREFS = "hoppe_prefs";
+    public static final String EXTRA_OPEN_TAB = "open_tab";
+
+    private static final String TAG        = "NotificationActivity";
+    private static final String PREFS      = "hoppe_prefs";
+    private static final String READ_PREFS = "hoppe_notif_read";
+    private static final String KEY_READ_IDS = "read_ids";
 
     private RecyclerView rv;
     private ProgressBar  progress;
     private LinearLayout emptyState;
-    private TextView     tvUnreadCount, btnMarkAllRead;
+    private TextView     tvUnreadCount, btnMarkAllRead, btnRefreshNotifs;
     private TabLayout    tabLayout;
 
     private NotificationAdapter adapter;
+    private ActivityResultLauncher<String> notifPermissionLauncher;
 
     private final List<NotificationModel> allAnnouncements = new ArrayList<>();
     private final List<NotificationModel> allReports       = new ArrayList<>();
@@ -53,23 +62,38 @@ public class NotificationActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_notification);
+        ThemeHelper.applyStatusBarAppearance(this, false);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         myUserId = prefs.getString("logged_in_user_id", "");
 
-        rv             = findViewById(R.id.rvNotifications);
-        progress       = findViewById(R.id.progressNotif);
-        emptyState     = findViewById(R.id.emptyState);
-        tvUnreadCount  = findViewById(R.id.tvUnreadCount);
-        btnMarkAllRead = findViewById(R.id.btnMarkAllRead);
-        tabLayout      = findViewById(R.id.tabLayout);
+        rv               = findViewById(R.id.rvNotifications);
+        progress         = findViewById(R.id.progressNotif);
+        emptyState       = findViewById(R.id.emptyState);
+        tvUnreadCount    = findViewById(R.id.tvUnreadCount);
+        btnMarkAllRead   = findViewById(R.id.btnMarkAllRead);
+        btnRefreshNotifs = findViewById(R.id.btnRefreshNotifs);
+        tabLayout        = findViewById(R.id.tabLayout);
 
-       
+        notifPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                granted -> {
+                    if (Boolean.TRUE.equals(granted)) {
+                        NotificationSyncJobService.schedulePeriodic(this);
+                    }
+                });
+        SystemNotificationHelper.requestPermissionIfNeeded(this, notifPermissionLauncher);
+
         findViewById(R.id.btnBack).setOnClickListener(v -> goHome());
 
-        tabLayout.addTab(tabLayout.newTab().setText("📢 Announcements"));
-        tabLayout.addTab(tabLayout.newTab().setText("🔍 Reports"));
-        tabLayout.addTab(tabLayout.newTab().setText("👤 Mine"));
+        tabLayout.addTab(tabLayout.newTab().setText(getString(R.string.notif_tab_announcements)));
+        tabLayout.addTab(tabLayout.newTab().setText(getString(R.string.notif_tab_reports)));
+        tabLayout.addTab(tabLayout.newTab().setText(getString(R.string.notif_tab_mine)));
+
+        currentTab = getIntent().getIntExtra(EXTRA_OPEN_TAB, 0);
+        if (currentTab < 0 || currentTab > 2) currentTab = 0;
+        TabLayout.Tab initialTab = tabLayout.getTabAt(currentTab);
+        if (initialTab != null) initialTab.select();
 
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override public void onTabSelected(TabLayout.Tab tab) {
@@ -83,8 +107,7 @@ public class NotificationActivity extends AppCompatActivity {
         rv.setLayoutManager(new LinearLayoutManager(this));
 
         adapter = new NotificationAdapter(this, displayed, notif -> {
-            notif.isRead = true;
-            adapter.notifyDataSetChanged();
+            markNotificationRead(notif);
             updateUnreadCount();
 
             String id = notif.id != null ? notif.id : "";
@@ -99,20 +122,34 @@ public class NotificationActivity extends AppCompatActivity {
                 if (parts.length >= 5) {
                     showFollowUpDialog(parts[1], parts[2], parts[4]);
                 }
-            } else if (notif.type == NotificationModel.TYPE_REPORT
-                    || notif.type == NotificationModel.TYPE_MY_REPORT) {
+            } else if ((notif.type == NotificationModel.TYPE_REPORT || notif.type == NotificationModel.TYPE_MY_REPORT)
+                    && !id.isEmpty() && !id.startsWith("NOTIF:")) {
                 Intent i = new Intent(this, MissedPersonDetailActivity.class);
-                i.putExtra(MissedPersonDetailActivity.EXTRA_REPORT_ID, notif.id);
+                i.putExtra(MissedPersonDetailActivity.EXTRA_REPORT_ID, id);
                 startActivity(i);
             }
         });
 
         rv.setAdapter(adapter);
         btnMarkAllRead.setOnClickListener(v -> markAllRead());
+        if (btnRefreshNotifs != null) {
+            btnRefreshNotifs.setOnClickListener(v -> loadAll());
+        }
         loadAll();
     }
 
-   
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        int tab = intent.getIntExtra(EXTRA_OPEN_TAB, -1);
+        if (tab >= 0 && tab <= 2 && tabLayout != null) {
+            TabLayout.Tab t = tabLayout.getTabAt(tab);
+            if (t != null) t.select();
+        }
+        loadAll();
+    }
+
     @Override
     public void onBackPressed() {
         goHome();
@@ -125,28 +162,77 @@ public class NotificationActivity extends AppCompatActivity {
         finish();
     }
 
-   
-    private void loadAll() {
-        allAnnouncements.clear();
-        allReports.clear();
-        myReports.clear();
+    private Set<String> getLocalReadIds() {
+        SharedPreferences p = getSharedPreferences(READ_PREFS, MODE_PRIVATE);
+        return new HashSet<>(p.getStringSet(KEY_READ_IDS, Collections.emptySet()));
+    }
 
-        if (progress   != null) progress.setVisibility(View.VISIBLE);
+    private void saveLocalReadId(String readKey) {
+        if (readKey == null || readKey.isEmpty()) return;
+        SharedPreferences p = getSharedPreferences(READ_PREFS, MODE_PRIVATE);
+        Set<String> set = new HashSet<>(p.getStringSet(KEY_READ_IDS, Collections.emptySet()));
+        set.add(readKey);
+        p.edit().putStringSet(KEY_READ_IDS, set).apply();
+    }
+
+    private String makeReadKey(NotificationModel n) {
+        return n.type + "|" + (n.id != null ? n.id : "") + "|" + (n.statusTag != null ? n.statusTag : "");
+    }
+
+    private void markNotificationRead(NotificationModel n) {
+        n.isRead = true;
+        saveLocalReadId(makeReadKey(n));
+        if (n.dbNotificationId != null && !n.dbNotificationId.isEmpty()) {
+            final String dbId = n.dbNotificationId;
+            new Thread(() -> {
+                try {
+                    Map<String, Object> fields = new HashMap<>();
+                    fields.put("isRead", true);
+                    fields.put("status", "read");
+                    AwsApiClient.updateNotification(dbId, fields);
+                } catch (Exception e) {
+                    Log.w(TAG, "updateNotification failed: " + e.getMessage());
+                }
+            }).start();
+        }
+    }
+
+    private void loadAll() {
+        if (progress != null) progress.setVisibility(View.VISIBLE);
         if (emptyState != null) emptyState.setVisibility(View.GONE);
 
         new Thread(() -> {
-            try {
-                loadAnnouncements();
-                loadApprovedReports();
-                if (!myUserId.isEmpty()) loadMyReports();
+            List<NotificationModel> freshAnnouncements = new ArrayList<>();
+            List<NotificationModel> freshReports       = new ArrayList<>();
+            List<NotificationModel> freshMyReports     = new ArrayList<>();
+            Set<String> readSet = getLocalReadIds();
 
-                sortByTime(allAnnouncements);
-                sortByTime(allReports);
-                sortByTime(myReports);
+            try {
+                loadAnnouncements(freshAnnouncements, readSet);
+                loadApprovedReports(freshReports, readSet);
+                if (!myUserId.isEmpty()) {
+                    loadMyReports(freshMyReports, readSet);
+                }
+
+                sortByTime(freshAnnouncements);
+                sortByTime(freshReports);
+                sortByTime(freshMyReports);
+
+                // Mark announcements & personal notifications as seen by system tray notifier
+                // so already-viewed items do not trigger duplicate phone tray alerts.
+                SystemNotificationHelper.markModelsSeen(this, freshAnnouncements);
+                SystemNotificationHelper.markModelsSeen(this, freshMyReports);
 
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
                     if (progress != null) progress.setVisibility(View.GONE);
+                    allAnnouncements.clear();
+                    allAnnouncements.addAll(freshAnnouncements);
+                    allReports.clear();
+                    allReports.addAll(freshReports);
+                    myReports.clear();
+                    myReports.addAll(freshMyReports);
+                    updateTabBadges();
                     applyTab();
                 });
             } catch (Exception e) {
@@ -155,7 +241,7 @@ public class NotificationActivity extends AppCompatActivity {
                     if (isDestroyed() || isFinishing()) return;
                     if (progress != null) progress.setVisibility(View.GONE);
                     Toast.makeText(this,
-                            "Failed to load: " + e.getMessage(),
+                            getString(R.string.notif_load_failed, e.getMessage()),
                             Toast.LENGTH_SHORT).show();
                 });
             }
@@ -163,189 +249,237 @@ public class NotificationActivity extends AppCompatActivity {
     }
 
     private void sortByTime(List<NotificationModel> list) {
-        Collections.sort(list, (a, b) -> Long.compare(parseTimestamp(b.time), parseTimestamp(a.time)));
+        Collections.sort(list, (a, b) -> {
+            long ta = a.timestampMs > 0 ? a.timestampMs : DateUtils.parseIsoMillis(a.time);
+            long tb = b.timestampMs > 0 ? b.timestampMs : DateUtils.parseIsoMillis(b.time);
+            return Long.compare(tb, ta);
+        });
     }
 
-    private long parseTimestamp(String raw) {
-        return DateUtils.parseIsoMillis(raw);
-    }
-
-    private void loadAnnouncements() {
+    private void loadAnnouncements(List<NotificationModel> out, Set<String> readSet) {
         try {
             List<JsonObject> docs = AwsApiClient.listAnnouncements();
             for (JsonObject doc : docs) {
                 String id       = AwsApiClient.str(doc, "announcementId", "");
-                String title    = AwsApiClient.str(doc, "title",    "Announcement");
-                String message  = AwsApiClient.str(doc, "message",  "");
-                String audience = AwsApiClient.str(doc, "audience", "All Users");
-                String sentAt   = AwsApiClient.str(doc, "sentAt",   formatMs(AwsApiClient.longVal(doc, "createdAt")));
+                String title    = AwsApiClient.str(doc, "title", getString(R.string.notif_badge_announcement));
+                String message  = AwsApiClient.str(doc, "message", "");
+                String audience = AwsApiClient.str(doc, "audience", "");
+                long createdAt  = resolveTimestamp(doc);
+                String sentAt   = AwsApiClient.str(doc, "sentAt", formatMs(createdAt));
+                String body     = message + (audience.isEmpty() ? "" : "  •  " + audience);
 
-                allAnnouncements.add(new NotificationModel(
-                        id, title,
-                        message + (audience.isEmpty() ? "" : "  •  To: " + audience),
-                        sentAt, "", false,
-                        NotificationModel.TYPE_ANNOUNCEMENT));
+                NotificationModel model = new NotificationModel(
+                        id, "", title, body, sentAt, createdAt, "", false,
+                        NotificationModel.TYPE_ANNOUNCEMENT, "announcement");
+                model.isRead = readSet.contains(makeReadKey(model));
+                out.add(model);
             }
         } catch (Exception e) {
             Log.w(TAG, "loadAnnouncements: " + e.getMessage());
         }
     }
 
-    private void loadApprovedReports() {
+    private void loadApprovedReports(List<NotificationModel> out, Set<String> readSet) {
         try {
             List<JsonObject> docs = AwsApiClient.listCases("active", null, null, 50);
             for (JsonObject doc : docs) {
                 String id       = AwsApiClient.str(doc, "reportId", "");
-                String name     = AwsApiClient.str(doc, "name",     "Unknown");
+                String name     = AwsApiClient.str(doc, "name", getString(R.string.notif_unknown_person));
                 String location = AwsApiClient.str(doc, "lastSeenLocation", AwsApiClient.str(doc, "location", ""));
-                String gender   = AwsApiClient.str(doc, "gender",   "");
-                long createdAt  = AwsApiClient.longVal(doc, "createdAt");
+                String gender   = AwsApiClient.str(doc, "gender", "");
+                long createdAt  = resolveTimestamp(doc);
                 String body     = name
-                        + (gender.isEmpty()   ? "" : " • " + gender)
+                        + (gender.isEmpty() ? "" : " • " + gender)
                         + (location.isEmpty() ? "" : " • " + location);
 
-                allReports.add(new NotificationModel(
-                        id,
-                        "New approved missing person",
-                        body, formatMs(createdAt), extractPhoto(doc), false,
-                        NotificationModel.TYPE_REPORT));
+                NotificationModel model = new NotificationModel(
+                        id, "",
+                        getString(R.string.notif_new_approved_report),
+                        body, formatMs(createdAt), createdAt, extractPhoto(doc), false,
+                        NotificationModel.TYPE_REPORT, "active");
+                model.isRead = readSet.contains(makeReadKey(model));
+                out.add(model);
             }
         } catch (Exception e) {
             Log.w(TAG, "loadApprovedReports: " + e.getMessage());
         }
     }
 
-    private void loadMyReports() {
+    private void loadMyReports(List<NotificationModel> out, Set<String> readSet) {
         try {
             List<JsonObject> myReportDocs = AwsApiClient.listCases("all", myUserId, null, 40);
             for (JsonObject doc : myReportDocs) {
                 String id       = AwsApiClient.str(doc, "reportId", "");
-                String name     = AwsApiClient.str(doc, "name",   "Unknown");
-                String status   = AwsApiClient.str(doc, "status", "pending");
-                long createdAt  = AwsApiClient.longVal(doc, "createdAt");
+                String name     = AwsApiClient.str(doc, "name", getString(R.string.notif_unknown_person));
+                String status   = AwsApiClient.str(doc, "status", "pending").toLowerCase();
+                long createdAt  = resolveTimestamp(doc);
                 String photoUrl = extractPhoto(doc);
 
-                String  title;
-                String  body;
-                boolean isUnread;
+                String title;
+                String body;
+                boolean defaultUnread;
 
                 switch (status) {
                     case "found":
-                        title = "🎉 " + name + " has been FOUND!";
-                        body  = "The missing person you reported has been found.";
-                        isUnread = true; break;
+                        title = getString(R.string.notif_status_found_title, name);
+                        body  = getString(R.string.notif_status_found_body);
+                        defaultUnread = true;
+                        break;
                     case "active":
-                        title = "✅ Report approved";
-                        body  = name + "'s report is now visible to the public.";
-                        isUnread = false; break;
-                    case "fake": case "rejected":
-                        title = "❌ Report flagged";
-                        body  = name + "'s report was flagged by an admin.";
-                        isUnread = true; break;
+                        title = getString(R.string.notif_status_approved_title);
+                        body  = getString(R.string.notif_status_approved_body, name);
+                        defaultUnread = false;
+                        break;
+                    case "fake":
+                    case "rejected":
+                        title = getString(R.string.notif_status_flagged_title);
+                        body  = getString(R.string.notif_status_flagged_body, name);
+                        defaultUnread = true;
+                        break;
                     case "resolved":
-                        title = "✅ Case resolved";
-                        body  = name + "'s case has been marked resolved.";
-                        isUnread = false; break;
+                        title = getString(R.string.notif_status_resolved_title);
+                        body  = getString(R.string.notif_status_resolved_body, name);
+                        defaultUnread = false;
+                        break;
                     default:
-                        title = "⏳ Report pending approval";
-                        body  = name + " is waiting for admin review.";
-                        isUnread = false; break;
+                        title = getString(R.string.notif_status_pending_title);
+                        body  = getString(R.string.notif_status_pending_body, name);
+                        defaultUnread = false;
+                        break;
                 }
 
-                myReports.add(new NotificationModel(
-                        id, title, body,
-                        formatMs(createdAt), photoUrl, !isUnread,
-                        NotificationModel.TYPE_MY_REPORT));
+                NotificationModel model = new NotificationModel(
+                        id, "", title, body,
+                        formatMs(createdAt), createdAt, photoUrl, !defaultUnread,
+                        NotificationModel.TYPE_MY_REPORT, status);
+                if (readSet.contains(makeReadKey(model))) {
+                    model.isRead = true;
+                }
+                out.add(model);
             }
 
-            loadSightingNotifications();
+            loadAllMyUserNotifications(out, readSet);
         } catch (Exception e) {
             Log.w(TAG, "loadMyReports: " + e.getMessage());
         }
     }
 
-    private void loadSightingNotifications() {
+    private void loadAllMyUserNotifications(List<NotificationModel> out, Set<String> readSet) {
         try {
-            List<JsonObject> notifDocs = AwsApiClient.listNotifications(myUserId, "sighting", 30);
+            List<JsonObject> notifDocs = AwsApiClient.listNotifications(myUserId, null, 40);
             for (JsonObject doc : notifDocs) {
-                String title         = AwsApiClient.str(doc, "title",           "👀 Sighting Report");
-                String message       = AwsApiClient.str(doc, "message",         "");
-                String sentAt        = AwsApiClient.str(doc, "sentAt",          formatMs(AwsApiClient.longVal(doc, "createdAt")));
-                String watcherUserId = AwsApiClient.str(doc, "watcherUserId",   "");
-                String watcherName   = AwsApiClient.str(doc, "watcherName",     "");
-                String watcherPhone  = AwsApiClient.str(doc, "watcherPhone",    "");
+                String dbNotifId     = AwsApiClient.str(doc, "notificationId", "");
+                String type          = AwsApiClient.str(doc, "type", "general").toLowerCase();
+                String title         = AwsApiClient.str(doc, "title", getString(R.string.notifications_title));
+                String message       = AwsApiClient.str(doc, "message", "");
+                long createdAt       = resolveTimestamp(doc);
+                String sentAt        = AwsApiClient.str(doc, "sentAt", formatMs(createdAt));
+                String watcherUserId = AwsApiClient.str(doc, "watcherUserId", "");
+                String watcherName   = AwsApiClient.str(doc, "watcherName", "");
+                String watcherPhone  = AwsApiClient.str(doc, "watcherPhone", "");
                 String watcherLoc    = AwsApiClient.str(doc, "watcherLocation", "");
-                String reportId      = AwsApiClient.str(doc, "reportId",        "");
-                String sightingId    = AwsApiClient.str(doc, "sightingId",      "");
+                String reportId      = AwsApiClient.str(doc, "reportId", "");
+                String sightingId    = AwsApiClient.str(doc, "sightingId", "");
                 boolean isRead       = AwsApiClient.boolVal(doc, "isRead");
                 boolean resolved     = AwsApiClient.boolVal(doc, "resolved");
 
-                String body = message.isEmpty()
-                        ? watcherName + " saw them at: " + watcherLoc : message;
-
-                String compositeId = "SIGHTING:" + sightingId + ":"
-                        + watcherUserId + ":" + watcherPhone + ":" + reportId;
-
-                myReports.add(new NotificationModel(
-                        compositeId, title, body, sentAt, "",
-                        isRead, NotificationModel.TYPE_MY_REPORT));
-
-                if (!resolved) {
-                    String followUpId = "FOLLOWUP:" + sightingId + ":"
+                if ("sighting".equals(type)) {
+                    String body = message.isEmpty()
+                            ? getString(R.string.notif_sighting_saw_at, watcherName, watcherLoc)
+                            : message;
+                    String compositeId = "SIGHTING:" + sightingId + ":"
                             + watcherUserId + ":" + watcherPhone + ":" + reportId;
-                    myReports.add(new NotificationModel(
-                            followUpId,
-                            "❓ Did " + watcherName + "'s help resolve the case?",
-                            "Tap Yes if they helped you find "
-                                    + AwsApiClient.str(doc, "reportName", "the person")
-                                    + ", or No if not.",
-                            sentAt, "", false,
-                            NotificationModel.TYPE_MY_REPORT));
+
+                    NotificationModel sightingModel = new NotificationModel(
+                            compositeId, dbNotifId, title, body, sentAt, createdAt, "",
+                            isRead, NotificationModel.TYPE_MY_REPORT, "sighting");
+                    if (readSet.contains(makeReadKey(sightingModel))) {
+                        sightingModel.isRead = true;
+                    }
+                    out.add(sightingModel);
+
+                    if (!resolved && !sightingId.isEmpty()) {
+                        String followUpId = "FOLLOWUP:" + sightingId + ":"
+                                + watcherUserId + ":" + watcherPhone + ":" + reportId;
+                        NotificationModel followModel = new NotificationModel(
+                                followUpId, "",
+                                getString(R.string.notif_followup_title, watcherName),
+                                getString(R.string.notif_followup_body,
+                                        AwsApiClient.str(doc, "reportName", getString(R.string.notif_unknown_person))),
+                                sentAt, createdAt > 0 ? createdAt + 1 : 0L, "", false,
+                                NotificationModel.TYPE_MY_REPORT, "sighting");
+                        if (readSet.contains(makeReadKey(followModel))) {
+                            followModel.isRead = true;
+                        }
+                        out.add(followModel);
+                    }
+                } else {
+                    String modelId = !reportId.isEmpty() ? reportId : ("NOTIF:" + dbNotifId);
+                    NotificationModel generic = new NotificationModel(
+                            modelId, dbNotifId, title, message, sentAt, createdAt, "",
+                            isRead, NotificationModel.TYPE_MY_REPORT, type);
+                    if (readSet.contains(makeReadKey(generic))) {
+                        generic.isRead = true;
+                    }
+                    out.add(generic);
                 }
             }
         } catch (Exception e) {
-            Log.w(TAG, "loadSightingNotifications: " + e.getMessage());
+            Log.w(TAG, "loadAllMyUserNotifications: " + e.getMessage());
         }
     }
 
-   
+    private long resolveTimestamp(JsonObject doc) {
+        long ms = AwsApiClient.longVal(doc, "createdAt");
+        if (ms > 0) return ms;
+        String sentAt = AwsApiClient.str(doc, "sentAt", "");
+        if (!sentAt.isEmpty()) {
+            return DateUtils.parseIsoMillis(sentAt);
+        }
+        return 0L;
+    }
+
     private void showSightingActionsDialog(String watcherUserId, String watcherPhone,
                                            String reportId, String title) {
         new AlertDialog.Builder(this)
                 .setTitle(title)
-                .setItems(new String[]{"📞 Call Watcher", "💬 Chat with Watcher"}, (d, which) -> {
+                .setItems(new String[]{
+                        getString(R.string.notif_action_call_watcher),
+                        getString(R.string.notif_action_chat_watcher)
+                }, (d, which) -> {
                     if (which == 0) {
-                        if (!watcherPhone.isEmpty())
+                        if (!watcherPhone.isEmpty()) {
                             startActivity(new Intent(Intent.ACTION_DIAL,
                                     Uri.parse("tel:" + watcherPhone.replaceAll("[^0-9+]", ""))));
-                        else Toast.makeText(this, "Phone not available", Toast.LENGTH_SHORT).show();
+                        } else {
+                            Toast.makeText(this, getString(R.string.notif_phone_unavailable), Toast.LENGTH_SHORT).show();
+                        }
                     } else {
                         if (!watcherUserId.isEmpty()) {
                             Intent i = new Intent(this, ChatsActivity.class);
-                            i.putExtra("direct_user_id",   watcherUserId);
-                            i.putExtra("direct_user_name", "Watcher");
+                            i.putExtra("direct_user_id", watcherUserId);
+                            i.putExtra("direct_user_name", getString(R.string.notif_watcher_label));
                             startActivity(i);
                         }
                     }
                 })
-                .setNegativeButton("Close", null)
+                .setNegativeButton(getString(R.string.common_close), null)
                 .show();
     }
 
     private void showFollowUpDialog(String sightingId, String watcherUserId, String reportId) {
         new AlertDialog.Builder(this)
-                .setTitle("Did their help resolve the case?")
-                .setMessage("If yes, the watcher earns a help badge and gets notified.")
-                .setPositiveButton("✅ Yes, they helped!", (d, w) ->
+                .setTitle(getString(R.string.notif_followup_dialog_title))
+                .setMessage(getString(R.string.notif_followup_dialog_msg))
+                .setPositiveButton(getString(R.string.notif_followup_yes), (d, w) ->
                         markCaseResolvedByWatcher(sightingId, watcherUserId, reportId))
-                .setNegativeButton("❌ No", (d, w) -> {
+                .setNegativeButton(getString(R.string.notif_followup_no), (d, w) -> {
                     markFollowUpAnswered(sightingId);
-                    Toast.makeText(this, "Thank you for the feedback", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.notif_thanks_feedback), Toast.LENGTH_SHORT).show();
                 })
                 .show();
     }
 
-   
     private void markCaseResolvedByWatcher(String sightingId, String watcherUserId,
                                            String reportId) {
         new Thread(() -> {
@@ -353,11 +487,11 @@ public class NotificationActivity extends AppCompatActivity {
                 String ts = new SimpleDateFormat("dd MMM yyyy, hh:mm a",
                         Locale.getDefault()).format(new Date());
                 SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-                String myName = prefs.getString("logged_in_name",    "user");
+                String myName = prefs.getString("logged_in_name", "user");
                 String myUid  = prefs.getString("logged_in_user_id", "");
 
                 Map<String, Object> sightingUpdate = new HashMap<>();
-                sightingUpdate.put("status",   "resolved");
+                sightingUpdate.put("status", "resolved");
                 sightingUpdate.put("resolved", true);
                 AwsApiClient.patch("/sightings/" + AwsApiClient.enc(sightingId), sightingUpdate);
 
@@ -372,26 +506,26 @@ public class NotificationActivity extends AppCompatActivity {
                 }
 
                 Map<String, Object> helpData = new HashMap<>();
-                helpData.put("watcherUserId",  watcherUserId);
-                helpData.put("helperId",       watcherUserId);
+                helpData.put("watcherUserId", watcherUserId);
+                helpData.put("helperId", watcherUserId);
                 helpData.put("reporterUserId", myUid);
-                helpData.put("reportId",       reportId);
-                helpData.put("resolvedAt",     ts);
-                helpData.put("message",        "Helped locate a missing person reported by " + myName);
+                helpData.put("reportId", reportId);
+                helpData.put("resolvedAt", ts);
+                helpData.put("message", "Helped locate a missing person reported by " + myName);
                 AwsApiClient.createHelp(helpData);
 
                 Map<String, Object> notifData = new HashMap<>();
-                notifData.put("userId",   watcherUserId);
-                notifData.put("type",     "help_confirmed");
-                notifData.put("title",    "🌟 You helped find a missing person!");
-                notifData.put("message",  "Your sighting report helped resolve the case. Thank you!");
-                notifData.put("sentAt",   ts);
-                notifData.put("isRead",   false);
+                notifData.put("userId", watcherUserId);
+                notifData.put("type", "help_confirmed");
+                notifData.put("title", "🌟 You helped find a missing person!");
+                notifData.put("message", "Your sighting report helped resolve the case. Thank you!");
+                notifData.put("sentAt", ts);
+                notifData.put("isRead", false);
                 notifData.put("reportId", reportId);
                 AwsApiClient.createNotification(notifData);
 
                 runOnUiThread(() -> {
-                    Toast.makeText(this, "✅ Watcher notified!", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, getString(R.string.notif_watcher_notified), Toast.LENGTH_LONG).show();
                     loadAll();
                 });
 
@@ -415,7 +549,26 @@ public class NotificationActivity extends AppCompatActivity {
         }).start();
     }
 
-   
+    private void updateTabBadges() {
+        if (tabLayout == null) return;
+        setTabTitle(0, R.string.notif_tab_announcements, countUnread(allAnnouncements));
+        setTabTitle(1, R.string.notif_tab_reports, countUnread(allReports));
+        setTabTitle(2, R.string.notif_tab_mine, countUnread(myReports));
+    }
+
+    private void setTabTitle(int index, int titleRes, int unread) {
+        TabLayout.Tab t = tabLayout.getTabAt(index);
+        if (t == null) return;
+        String base = getString(titleRes);
+        t.setText(unread > 0 ? base + " (" + unread + ")" : base);
+    }
+
+    private int countUnread(List<NotificationModel> list) {
+        int c = 0;
+        for (NotificationModel n : list) if (!n.isRead) c++;
+        return c;
+    }
+
     private void applyTab() {
         displayed.clear();
         switch (currentTab) {
@@ -432,19 +585,25 @@ public class NotificationActivity extends AppCompatActivity {
     }
 
     private void markAllRead() {
-        for (NotificationModel n : displayed) n.isRead = true;
+        List<NotificationModel> toMark = new ArrayList<>(displayed);
+        for (NotificationModel n : toMark) {
+            markNotificationRead(n);
+        }
         adapter.notifyDataSetChanged();
+        updateTabBadges();
         updateUnreadCount();
     }
 
     private void updateUnreadCount() {
-        int unread = 0;
-        for (NotificationModel n : displayed) if (!n.isRead) unread++;
-        if (tvUnreadCount != null)
-            tvUnreadCount.setText(unread == 0 ? "All caught up ✓" : unread + " unread");
+        int unread = countUnread(displayed);
+        updateTabBadges();
+        if (tvUnreadCount != null) {
+            tvUnreadCount.setText(unread == 0
+                    ? getString(R.string.notif_all_caught_up)
+                    : getString(R.string.notif_unread_count, unread));
+        }
     }
 
-   
     private String extractPhoto(JsonObject data) {
         List<String> urls = AwsApiClient.strList(data, "photoUrls");
         if (!urls.isEmpty()) return urls.get(0);

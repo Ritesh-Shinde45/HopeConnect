@@ -22,7 +22,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Approve Reports"
+            android:text="@string/admin_approve_reports_title"
             android:textStyle="bold"
             android:textSize="20sp"
             android:textColor="@color/text_primary"/>
@@ -31,7 +31,7 @@
             android:id="@+id/tv_pending_header_count"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Loading..."
+            android:text="@string/loading_text"
             android:textSize="12sp"
             android:textColor="@color/text_hint"
             android:layout_marginTop="2dp"
@@ -62,7 +62,7 @@
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="Found"/>
+                android:text="@string/home_filter_found"/>
 
         </com.google.android.material.chip.ChipGroup>
     </LinearLayout>

@@ -5,25 +5,25 @@
     <item
         android:id="@+id/nav_overview"
         android:icon="@drawable/ic_dashboard"
-        android:title="Overview" />
+        android:title="@string/admin_nav_overview" />
 
     <item
         android:id="@+id/nav_approve_reports"
         android:icon="@drawable/ic_approve"
-        android:title="Approve" />
+        android:title="@string/admin_nav_approve" />
     <item
         android:id="@+id/nav_all_reports"
         android:icon="@drawable/ic_document"
-        android:title="Reports" />
+        android:title="@string/admin_nav_reports" />
     <item
         android:id="@+id/nav_manage_users"
         android:icon="@drawable/ic_person"
-        android:title="Manage" />
+        android:title="@string/admin_nav_manage" />
 
     <item
         android:id="@+id/nav_admin_settings"
         android:icon="@drawable/ic_settings"
-        android:title="Settings" />
+        android:title="@string/admin_nav_settings" />
 
 </menu>
 
