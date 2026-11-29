@@ -96,6 +96,13 @@
                 android:text="Suspended"
                 style="@style/Widget.MaterialComponents.Chip.Filter"/>
 
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_police_admin"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Police / Admin"
+                style="@style/Widget.MaterialComponents.Chip.Filter"/>
+
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 

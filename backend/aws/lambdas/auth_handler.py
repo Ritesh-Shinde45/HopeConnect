@@ -20,12 +20,16 @@ from common import (
 ALLOWED_USER_UPDATES = {
     "name", "email", "phone", "mobile", "username", "location", "address",
     "bio", "profilePhotoUrl", "photoId", "isBlocked", "blocked",
-    "status", "role", "fcmToken", "helpsCount", "reportsCount",
+    "status", "role", "fcmToken", "helpsCount", "reportsCount", "emailVerified",
 }
 
 
 def _get_table():
     return boto3.resource("dynamodb").Table(os.environ.get("USERS_TABLE", "HopeConnectUsers-dev"))
+
+
+def _get_cognito():
+    return boto3.client("cognito-idp")
 
 
 def _find_by_email(table, email):
@@ -74,6 +78,99 @@ def lambda_handler(event, context=None):
 
     try:
         table = _get_table()
+
+        if path.endswith("/auth/send-otp") and method == "POST":
+            payload = parse_body(event)
+            email = str(payload.get("email") or "").strip().lower()
+            name = str(payload.get("name") or "HopeConnect User").strip() or "HopeConnect User"
+            if not email or "@" not in email:
+                return response(400, {"error": "Valid email address is required"})
+
+            client_id = os.environ.get("COGNITO_CLIENT_ID", "").strip()
+            pool_id = os.environ.get("COGNITO_USER_POOL_ID", "").strip()
+            if not client_id or not pool_id:
+                return response(500, {"error": "Cognito OTP is not configured"})
+
+            cognito = _get_cognito()
+            temp_pw = f"Hc@{secrets.token_hex(6)}9A!"
+            try:
+                cognito.sign_up(
+                    ClientId=client_id,
+                    Username=email,
+                    Password=temp_pw,
+                    UserAttributes=[
+                        {"Name": "email", "Value": email},
+                        {"Name": "name", "Value": name},
+                    ],
+                )
+                return response(200, {"sent": True, "flow": "signup", "message": f"6-digit OTP sent to {email}"})
+            except Exception as exc:
+                err_name = exc.__class__.__name__
+                err_msg = str(exc)
+                if "UsernameExists" in err_name or "already exists" in err_msg.lower():
+                    info = cognito.admin_get_user(UserPoolId=pool_id, Username=email)
+                    status = info.get("UserStatus", "")
+                    if status == "UNCONFIRMED":
+                        cognito.resend_confirmation_code(ClientId=client_id, Username=email)
+                        return response(200, {"sent": True, "flow": "signup", "message": f"Verification OTP resent to {email}"})
+                    cognito.forgot_password(ClientId=client_id, Username=email)
+                    return response(200, {"sent": True, "flow": "recovery", "message": f"6-digit verification OTP sent to {email}"})
+                return response(400, {"error": err_msg})
+
+        if path.endswith("/auth/verify-otp") and method == "POST":
+            payload = parse_body(event)
+            email = str(payload.get("email") or "").strip().lower()
+            code = str(payload.get("code") or "").strip()
+            new_password = str(payload.get("newPassword") or "")
+            if not email or not code:
+                return response(400, {"error": "email and 6-digit code are required"})
+
+            client_id = os.environ.get("COGNITO_CLIENT_ID", "").strip()
+            if not client_id:
+                return response(500, {"error": "Cognito OTP is not configured"})
+
+            cognito = _get_cognito()
+            verified_flow = "signup"
+            try:
+                if new_password:
+                    if len(new_password) < 8:
+                        return response(400, {"error": "New password must be at least 8 characters"})
+                    cognito.confirm_forgot_password(
+                        ClientId=client_id,
+                        Username=email,
+                        ConfirmationCode=code,
+                        Password=f"{new_password}Hc@9!",
+                    )
+                    verified_flow = "recovery"
+                else:
+                    cognito.confirm_sign_up(
+                        ClientId=client_id,
+                        Username=email,
+                        ConfirmationCode=code,
+                    )
+            except Exception as exc:
+                return response(400, {"error": f"OTP verification failed: {exc}"})
+
+            existing = _find_by_email(table, email)
+            if existing:
+                uid = existing["userId"]
+                if new_password:
+                    table.update_item(
+                        Key={"userId": uid},
+                        UpdateExpression="SET emailVerified = :ev, passwordHash = :ph, updatedAt = :u",
+                        ExpressionAttributeValues={
+                            ":ev": True,
+                            ":ph": hash_password(new_password),
+                            ":u": int(time.time() * 1000),
+                        },
+                    )
+                else:
+                    table.update_item(
+                        Key={"userId": uid},
+                        UpdateExpression="SET emailVerified = :ev, updatedAt = :u",
+                        ExpressionAttributeValues={":ev": True, ":u": int(time.time() * 1000)},
+                    )
+            return response(200, {"verified": True, "flow": verified_flow, "email": email})
 
         if path.endswith("/auth/register") and method == "POST":
             payload = parse_body(event)

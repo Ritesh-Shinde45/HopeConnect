@@ -392,10 +392,13 @@
 
                 <!-- Photo 1 (Mandatory) -->
                 <androidx.cardview.widget.CardView
+                    android:id="@+id/photoCard1"
                     android:layout_width="0dp"
                     android:layout_height="70dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
                     app:cardCornerRadius="8dp"
                     app:cardElevation="2dp"
                     app:cardBackgroundColor="@color/white">
@@ -405,12 +408,14 @@
                         android:layout_height="match_parent">
 
                         <ImageView
+                            android:id="@+id/imgPhoto1"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="centerCrop"
                             android:visibility="gone" />
 
                         <LinearLayout
+                            android:id="@+id/uploadPlaceholder1"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:orientation="vertical"
@@ -421,7 +426,7 @@
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:src="@drawable/ic_add_photo"
-                                android:backgroundTint="@color/navy_primary" />
+                                app:tint="@color/navy_primary" />
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -433,13 +438,14 @@
                         </LinearLayout>
 
                         <ImageButton
+                            android:id="@+id/btnRemovePhoto1"
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:layout_gravity="top|end"
                             android:layout_margin="4dp"
                             android:background="@drawable/circle_red_bg"
                             android:src="@drawable/ic_close"
-                            android:backgroundTint="@color/white"
+                            app:tint="@color/white"
                             android:padding="4dp"
                             android:visibility="gone" />
                     </FrameLayout>
@@ -447,10 +453,13 @@
 
                 <!-- Photo 2 -->
                 <androidx.cardview.widget.CardView
+                    android:id="@+id/photoCard2"
                     android:layout_width="0dp"
                     android:layout_height="70dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
                     app:cardCornerRadius="8dp"
                     app:cardElevation="2dp"
                     app:cardBackgroundColor="@color/white">
@@ -460,12 +469,14 @@
                         android:layout_height="match_parent">
 
                         <ImageView
+                            android:id="@+id/imgPhoto2"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="centerCrop"
                             android:visibility="gone" />
 
                         <LinearLayout
+                            android:id="@+id/uploadPlaceholder2"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:orientation="vertical"
@@ -476,17 +487,18 @@
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:src="@drawable/ic_add_photo"
-                                android:backgroundTint="@color/black"/>
+                                app:tint="@color/black"/>
                         </LinearLayout>
 
                         <ImageButton
+                            android:id="@+id/btnRemovePhoto2"
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:layout_gravity="top|end"
                             android:layout_margin="4dp"
                             android:background="@drawable/circle_red_bg"
                             android:src="@drawable/ic_close"
-                            android:backgroundTint="@color/white"
+                            app:tint="@color/white"
                             android:padding="4dp"
                             android:visibility="gone" />
                     </FrameLayout>
@@ -494,10 +506,13 @@
 
                 <!-- Photo 3 -->
                 <androidx.cardview.widget.CardView
+                    android:id="@+id/photoCard3"
                     android:layout_width="0dp"
                     android:layout_height="70dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
                     app:cardCornerRadius="8dp"
                     app:cardElevation="2dp"
                     app:cardBackgroundColor="@color/white">
@@ -507,12 +522,14 @@
                         android:layout_height="match_parent">
 
                         <ImageView
+                            android:id="@+id/imgPhoto3"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="centerCrop"
                             android:visibility="gone" />
 
                         <LinearLayout
+                            android:id="@+id/uploadPlaceholder3"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:orientation="vertical"
@@ -523,17 +540,18 @@
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:src="@drawable/ic_add_photo"
-                                android:backgroundTint="@color/black" />
+                                app:tint="@color/black" />
                         </LinearLayout>
 
                         <ImageButton
+                            android:id="@+id/btnRemovePhoto3"
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:layout_gravity="top|end"
                             android:layout_margin="4dp"
                             android:background="@drawable/circle_red_bg"
                             android:src="@drawable/ic_close"
-                            android:backgroundTint="@color/white"
+                            app:tint="@color/white"
                             android:padding="4dp"
                             android:visibility="gone" />
                     </FrameLayout>
@@ -541,10 +559,13 @@
 
                 <!-- Photo 4 -->
                 <androidx.cardview.widget.CardView
+                    android:id="@+id/photoCard4"
                     android:layout_width="0dp"
                     android:layout_height="70dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
                     app:cardCornerRadius="8dp"
                     app:cardElevation="2dp"
                     app:cardBackgroundColor="@color/white">
@@ -554,12 +575,14 @@
                         android:layout_height="match_parent">
 
                         <ImageView
+                            android:id="@+id/imgPhoto4"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="centerCrop"
                             android:visibility="gone" />
 
                         <LinearLayout
+                            android:id="@+id/uploadPlaceholder4"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:orientation="vertical"
@@ -570,17 +593,18 @@
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:src="@drawable/ic_add_photo"
-                                android:backgroundTint="@color/black" />
+                                app:tint="@color/black" />
                         </LinearLayout>
 
                         <ImageButton
+                            android:id="@+id/btnRemovePhoto4"
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:layout_gravity="top|end"
                             android:layout_margin="4dp"
                             android:background="@drawable/circle_red_bg"
                             android:src="@drawable/ic_close"
-                            android:backgroundTint="@color/white"
+                            app:tint="@color/white"
                             android:padding="4dp"
                             android:visibility="gone" />
                     </FrameLayout>
@@ -588,9 +612,12 @@
 
                 <!-- Photo 5 -->
                 <androidx.cardview.widget.CardView
+                    android:id="@+id/photoCard5"
                     android:layout_width="0dp"
                     android:layout_height="70dp"
                     android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
                     app:cardCornerRadius="8dp"
                     app:cardElevation="2dp"
                     app:cardBackgroundColor="@color/white">
@@ -600,12 +627,14 @@
                         android:layout_height="match_parent">
 
                         <ImageView
+                            android:id="@+id/imgPhoto5"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="centerCrop"
                             android:visibility="gone" />
 
                         <LinearLayout
+                            android:id="@+id/uploadPlaceholder5"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:orientation="vertical"
@@ -616,17 +645,18 @@
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:src="@drawable/ic_add_photo"
-                                android:backgroundTint="@color/black" />
+                                app:tint="@color/black" />
                         </LinearLayout>
 
                         <ImageButton
+                            android:id="@+id/btnRemovePhoto5"
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:layout_gravity="top|end"
                             android:layout_margin="4dp"
                             android:background="@drawable/circle_red_bg"
                             android:src="@drawable/ic_close"
-                            android:backgroundTint="@color/white"
+                            app:tint="@color/white"
                             android:padding="4dp"
                             android:visibility="gone" />
                     </FrameLayout>
@@ -726,8 +756,7 @@
                 android:textAllCaps="false"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:backgroundTint="@color/navy_primary
-"
+                android:backgroundTint="@color/navy_primary"
                 android:textColor="@color/white"
                 app:cornerRadius="12dp"
                 android:elevation="4dp"

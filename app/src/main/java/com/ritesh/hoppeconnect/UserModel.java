@@ -2,6 +2,8 @@ package com.ritesh.hoppeconnect;
 
 public class UserModel {
     public String id, name, email, username, status, joinDate;
+    public String role, phone, location;
+    public boolean emailVerified;
     public int reportCount;
 
     public UserModel(String id, String name, String email,
@@ -13,5 +15,9 @@ public class UserModel {
         this.status = status != null ? status : "active";
         this.joinDate = joinDate != null ? joinDate : "";
         this.reportCount = reportCount;
+        this.role = "user";
+        this.phone = "";
+        this.location = "";
+        this.emailVerified = false;
     }
 }

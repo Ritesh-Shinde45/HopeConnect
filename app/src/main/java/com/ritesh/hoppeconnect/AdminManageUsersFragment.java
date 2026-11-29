@@ -57,6 +57,7 @@ public class AdminManageUsersFragment extends Fragment {
         chipAll       = v.findViewById(R.id.chip_all);
         chipActive    = v.findViewById(R.id.chip_active);
         chipSuspended = v.findViewById(R.id.chip_suspended);
+        Chip chipAuthority = v.findViewById(R.id.chip_police_admin);
         txtCount      = v.findViewById(R.id.txtUserCount);
         rv            = v.findViewById(R.id.rv_users);
         swipeRefresh  = v.findViewById(R.id.swipe_refresh_users);
@@ -66,12 +67,16 @@ public class AdminManageUsersFragment extends Fragment {
         adapter = new AdminUserAdapter(displayed, new AdminUserAdapter.Listener() {
             @Override public void onSuspend(UserModel u, int pos)  { setUserStatus(u, "suspended", pos); }
             @Override public void onActivate(UserModel u, int pos) { setUserStatus(u, "active",    pos); }
+            @Override public void onManageUser(UserModel u, int pos) { showUserControlDialog(u, pos); }
         });
         rv.setAdapter(adapter);
 
         chipAll.setOnClickListener(x       -> { filter="all";       applyFilter(); });
         chipActive.setOnClickListener(x    -> { filter="active";    applyFilter(); });
         chipSuspended.setOnClickListener(x -> { filter="suspended"; applyFilter(); });
+        if (chipAuthority != null) {
+            chipAuthority.setOnClickListener(x -> { filter="authority"; applyFilter(); });
+        }
 
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
@@ -130,14 +135,79 @@ public class AdminManageUsersFragment extends Fragment {
     private void applyFilter() {
         displayed.clear();
         for (UserModel u : allUsers) {
-            boolean statusOk = "all".equals(filter) || u.status.equals(filter);
+            boolean statusOk = "all".equals(filter)
+                    || ("authority".equals(filter) && ("admin".equalsIgnoreCase(u.role) || "police".equalsIgnoreCase(u.role)))
+                    || u.status.equals(filter);
             boolean searchOk = searchQuery.isEmpty()
                     || u.name.toLowerCase().contains(searchQuery)
-                    || u.email.toLowerCase().contains(searchQuery);
+                    || u.email.toLowerCase().contains(searchQuery)
+                    || (u.role != null && u.role.toLowerCase().contains(searchQuery));
             if (statusOk && searchOk) displayed.add(u);
         }
         adapter.notifyDataSetChanged();
         txtCount.setText(displayed.size() + " user(s)");
+    }
+
+    private void showUserControlDialog(UserModel u, int pos) {
+        if (!isAdded()) return;
+        String[] actions = {
+                "Promote to Police Officer (role: police)",
+                "Promote to Administrator (role: admin)",
+                "Set as Standard Citizen (role: user)",
+                "Mark Email Verified ✓",
+                "suspended".equalsIgnoreCase(u.status) ? "Activate Account" : "Suspend Account"
+        };
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle("Manage: " + u.name)
+                .setItems(actions, (d, which) -> {
+                    if (which == 0) updateUserRole(u, "police");
+                    else if (which == 1) updateUserRole(u, "admin");
+                    else if (which == 2) updateUserRole(u, "user");
+                    else if (which == 3) markEmailVerified(u);
+                    else setUserStatus(u, "suspended".equalsIgnoreCase(u.status) ? "active" : "suspended", pos);
+                })
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private void updateUserRole(UserModel u, String newRole) {
+        new Thread(() -> {
+            try {
+                Map<String, Object> update = new HashMap<>();
+                update.put("role", newRole);
+                AwsApiClient.updateUser(u.id, update);
+                u.role = newRole;
+                if (getActivity() == null) return;
+                getActivity().runOnUiThread(() -> {
+                    applyFilter();
+                    Toast.makeText(getContext(), u.name + " role updated to " + newRole, Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                if (getActivity() != null)
+                    getActivity().runOnUiThread(() ->
+                            Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+            }
+        }).start();
+    }
+
+    private void markEmailVerified(UserModel u) {
+        new Thread(() -> {
+            try {
+                Map<String, Object> update = new HashMap<>();
+                update.put("emailVerified", true);
+                AwsApiClient.updateUser(u.id, update);
+                u.emailVerified = true;
+                if (getActivity() == null) return;
+                getActivity().runOnUiThread(() -> {
+                    applyFilter();
+                    Toast.makeText(getContext(), "Marked email verified ✓", Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                if (getActivity() != null)
+                    getActivity().runOnUiThread(() ->
+                            Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+            }
+        }).start();
     }
 
     private void setUserStatus(UserModel u, String newStatus, int pos) {

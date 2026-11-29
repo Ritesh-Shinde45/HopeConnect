@@ -30,6 +30,7 @@ public class AdminOverviewFragment extends Fragment {
 
     private TextView tvTotalUsers, tvAnnouncementCount, tvBlockedUsers, tvTotalReports;
     private TextView tvPendingCount, tvResolvedCount;
+    private TextView tvCctvAlertsCount, tvSightingsCount;
     private TextView tvStatApproved, tvStatPending, tvStatFake, tvStatResolved;
     private TextView tvLogEmpty;
     private View progressApproved, progressPending, progressFake, progressResolved;
@@ -41,6 +42,7 @@ public class AdminOverviewFragment extends Fragment {
     private LinearLayout totalUsersCard, announcementsCard, blockedUsersCard;
     private LinearLayout totalReportsCard, pendingApprovalCard, resolvedCasesCard;
     private LinearLayout exportAsCard, filterByDatesCard;
+    private LinearLayout cardCctvAlerts, cardSightingLeads, cardPoliceCommand, cardPublishOfficial;
 
     @Nullable
     @Override
@@ -72,6 +74,8 @@ public class AdminOverviewFragment extends Fragment {
             tvTotalReports      = v.findViewById(R.id.tv_total_reports);
             tvPendingCount      = v.findViewById(R.id.tv_pending_count);
             tvResolvedCount     = v.findViewById(R.id.tv_resolved_count);
+            tvCctvAlertsCount   = v.findViewById(R.id.tv_cctv_alerts_count);
+            tvSightingsCount    = v.findViewById(R.id.tv_sightings_count);
             tvStatApproved      = v.findViewById(R.id.tv_stat_approved);
             tvStatPending       = v.findViewById(R.id.tv_stat_pending);
             tvStatFake          = v.findViewById(R.id.tv_stat_fake);
@@ -93,6 +97,25 @@ public class AdminOverviewFragment extends Fragment {
             resolvedCasesCard   = v.findViewById(R.id.resolvedCasesCard);
             exportAsCard        = v.findViewById(R.id.exportAsCard);
             filterByDatesCard   = v.findViewById(R.id.filterByDatesCard);
+            cardCctvAlerts      = v.findViewById(R.id.cardCctvAlerts);
+            cardSightingLeads   = v.findViewById(R.id.cardSightingLeads);
+            cardPoliceCommand   = v.findViewById(R.id.cardPoliceCommand);
+            cardPublishOfficial = v.findViewById(R.id.cardPublishOfficial);
+
+            if (cardCctvAlerts != null)
+                cardCctvAlerts.setOnClickListener(x -> showCctvAlertsDialog());
+            if (cardSightingLeads != null)
+                cardSightingLeads.setOnClickListener(x -> showSightingsTriageDialog());
+            if (cardPoliceCommand != null)
+                cardPoliceCommand.setOnClickListener(x ->
+                        startActivity(new Intent(getContext(), PoliceDashboardActivity.class)));
+            if (cardPublishOfficial != null)
+                cardPublishOfficial.setOnClickListener(x -> {
+                    Intent i = new Intent(getContext(), NewReportActivity.class);
+                    i.putExtra(NewReportActivity.EXTRA_OFFICIAL_POLICE_MODE, true);
+                    i.putExtra(NewReportActivity.EXTRA_POLICE_STATION, "Admin Command Desk");
+                    startActivity(i);
+                });
 
            
             if (swipeRefresh == null) {
@@ -216,9 +239,21 @@ public class AdminOverviewFragment extends Fragment {
                     announcementCount = AwsApiClient.listAnnouncements().size();
                 } catch (Exception ignored) {}
 
+                int alertsCount = 0;
+                try {
+                    alertsCount = AwsApiClient.listAlerts(50).size();
+                } catch (Exception ignored) {}
+
+                int sightingsCount = 0;
+                try {
+                    sightingsCount = AwsApiClient.listSightings(null, null).size();
+                } catch (Exception ignored) {}
+
                 final int fuTotal         = totalUsers;
                 final int fuBlocked       = blocked;
                 final int fAnnouncements  = announcementCount;
+                final int fAlerts         = alertsCount;
+                final int fSightings      = sightingsCount;
                 final int ftTotal         = total;
                 final int ftPending       = pending;
                 final int ftApproved      = approved;
@@ -238,6 +273,8 @@ public class AdminOverviewFragment extends Fragment {
                     setText(tvAnnouncementCount,  String.valueOf(fAnnouncements));
                     setText(tvPendingCount,       String.valueOf(ftPending));
                     setText(tvResolvedCount,      String.valueOf(ftResolved));
+                    setText(tvCctvAlertsCount,    String.valueOf(fAlerts));
+                    setText(tvSightingsCount,     String.valueOf(fSightings));
 
                     String suffix = " / " + ftTotal;
                     setText(tvStatApproved, ftApproved + suffix);
@@ -285,5 +322,103 @@ public class AdminOverviewFragment extends Fragment {
             lp.width = Math.max(w, 0);
             bar.setLayoutParams(lp);
         });
+    }
+
+    private void showCctvAlertsDialog() {
+        if (!isAdded()) return;
+        android.widget.Toast.makeText(getContext(), "Loading live AI & CCTV alerts...", android.widget.Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                List<JsonObject> alerts = AwsApiClient.listAlerts(30);
+                String[] rows = new String[alerts.size()];
+                String[] ids = new String[alerts.size()];
+                for (int i = 0; i < alerts.size(); i++) {
+                    JsonObject a = alerts.get(i);
+                    ids[i] = AwsApiClient.str(a, "alertId", "");
+                    String name = AwsApiClient.str(a, "personName", "Candidate");
+                    String sim = AwsApiClient.str(a, "similarity", "80");
+                    String src = AwsApiClient.str(a, "source", "CCTV / AI");
+                    String st = AwsApiClient.str(a, "status", "pending_dispatch");
+                    rows[i] = "[" + sim + "%] " + name + " (" + st + ")\n" + src;
+                }
+                if (!isAdded() || getActivity() == null) return;
+                getActivity().runOnUiThread(() -> {
+                    if (rows.length == 0) {
+                        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                                .setTitle("AI & CCTV Match Alerts")
+                                .setMessage("No CCTV or Rekognition match alerts recorded yet.")
+                                .setPositiveButton("OK", null)
+                                .show();
+                        return;
+                    }
+                    new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                            .setTitle("AI & CCTV Alerts (Tap to Dispatch)")
+                            .setItems(rows, (d, idx) -> new Thread(() -> {
+                                try {
+                                    AwsApiClient.updateAlertStatus(ids[idx], "dispatched");
+                                    if (getActivity() != null)
+                                        getActivity().runOnUiThread(() -> {
+                                            android.widget.Toast.makeText(getContext(), "Patrol dispatched ✓", android.widget.Toast.LENGTH_SHORT).show();
+                                            load();
+                                        });
+                                } catch (Exception ignored) {}
+                            }).start())
+                            .setNegativeButton("Close", null)
+                            .show();
+                });
+            } catch (Exception e) {
+                if (getActivity() != null)
+                    getActivity().runOnUiThread(() ->
+                            android.widget.Toast.makeText(getContext(), "Alerts error: " + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show());
+            }
+        }).start();
+    }
+
+    private void showSightingsTriageDialog() {
+        if (!isAdded()) return;
+        new Thread(() -> {
+            try {
+                List<JsonObject> sightings = AwsApiClient.listSightings(null, null);
+                int max = Math.min(25, sightings.size());
+                String[] rows = new String[max];
+                String[] reportIds = new String[max];
+                for (int i = 0; i < max; i++) {
+                    JsonObject s = sightings.get(i);
+                    reportIds[i] = AwsApiClient.str(s, "reportId", "");
+                    String rName = AwsApiClient.str(s, "reportName", "Case");
+                    String loc = AwsApiClient.str(s, "watcherLocation", AwsApiClient.str(s, "location", "N/A"));
+                    String who = AwsApiClient.str(s, "watcherName", "Watcher");
+                    String st = AwsApiClient.str(s, "status", "pending");
+                    rows[i] = "[" + st.toUpperCase(Locale.ROOT) + "] " + rName + " — " + loc + " (by " + who + ")";
+                }
+                if (!isAdded() || getActivity() == null) return;
+                getActivity().runOnUiThread(() -> {
+                    if (rows.length == 0) {
+                        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                                .setTitle("Citizen Sighting Leads")
+                                .setMessage("No sighting leads submitted yet.")
+                                .setPositiveButton("OK", null)
+                                .show();
+                        return;
+                    }
+                    new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                            .setTitle("Sighting Leads (Tap to Open Case)")
+                            .setItems(rows, (d, idx) -> {
+                                if (!reportIds[idx].isEmpty()) {
+                                    Intent intent = new Intent(getContext(), MissedPersonDetailActivity.class);
+                                    intent.putExtra(MissedPersonDetailActivity.EXTRA_REPORT_ID, reportIds[idx]);
+                                    intent.putExtra(MissedPersonDetailActivity.EXTRA_IS_ADMIN, true);
+                                    startActivity(intent);
+                                }
+                            })
+                            .setNegativeButton("Close", null)
+                            .show();
+                });
+            } catch (Exception e) {
+                if (getActivity() != null)
+                    getActivity().runOnUiThread(() ->
+                            android.widget.Toast.makeText(getContext(), "Sightings error: " + e.getMessage(), android.widget.Toast.LENGTH_SHORT).show());
+            }
+        }).start();
     }
 }

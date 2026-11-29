@@ -89,13 +89,105 @@ public class LoginActivity extends AppCompatActivity {
                 googleSignInClient.signOut().addOnCompleteListener(t ->
                         googleSignInLauncher.launch(googleSignInClient.getSignInIntent())));
 
-
+        binding.tvVerifyOtpLogin.setOnClickListener(v -> showEmailOtpDialog());
 
         binding.tvSignUp.setOnClickListener(v -> {
             Intent i = new Intent(this, RegisterActivity.class);
             i.putExtra("explicit_login", true);
             startActivity(i);
         });
+    }
+
+    private void showEmailOtpDialog() {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(48, 24, 48, 12);
+
+        android.widget.EditText etEmail = new android.widget.EditText(this);
+        etEmail.setHint("Registered email address");
+        etEmail.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        box.addView(etEmail);
+
+        android.widget.EditText etCode = new android.widget.EditText(this);
+        etCode.setHint("6-digit OTP (after tapping Send OTP)");
+        etCode.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        etCode.setVisibility(android.view.View.GONE);
+        box.addView(etCode);
+
+        android.widget.EditText etNewPass = new android.widget.EditText(this);
+        etNewPass.setHint("Optional new password (min 8 chars)");
+        etNewPass.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        etNewPass.setVisibility(android.view.View.GONE);
+        box.addView(etNewPass);
+
+        androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("AWS Email OTP Verification")
+                .setMessage("Enter your email to receive a free 6-digit verification OTP.")
+                .setView(box)
+                .setPositiveButton("Send OTP", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            android.widget.Button btnPos = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE);
+            final boolean[] otpSent = {false};
+            btnPos.setOnClickListener(v -> {
+                String email = etEmail.getText().toString().trim();
+                if (email.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                    etEmail.setError("Enter valid email");
+                    return;
+                }
+                if (!otpSent[0]) {
+                    btnPos.setEnabled(false);
+                    new Thread(() -> {
+                        try {
+                            JsonObject res = AwsApiClient.sendEmailOtp(email, null);
+                            String flow = AwsApiClient.str(res, "flow", "signup");
+                            runOnUiThread(() -> {
+                                otpSent[0] = true;
+                                btnPos.setEnabled(true);
+                                btnPos.setText("Verify OTP");
+                                etEmail.setEnabled(false);
+                                etCode.setVisibility(android.view.View.VISIBLE);
+                                if ("recovery".equals(flow)) {
+                                    etNewPass.setVisibility(android.view.View.VISIBLE);
+                                }
+                                Toast.makeText(this, "OTP sent to " + email, Toast.LENGTH_LONG).show();
+                            });
+                        } catch (Exception e) {
+                            runOnUiThread(() -> {
+                                btnPos.setEnabled(true);
+                                Toast.makeText(this, "Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            });
+                        }
+                    }).start();
+                } else {
+                    String code = etCode.getText().toString().trim();
+                    String newPw = etNewPass.getText().toString();
+                    if (code.length() < 4) {
+                        etCode.setError("Enter 6-digit OTP");
+                        return;
+                    }
+                    btnPos.setEnabled(false);
+                    new Thread(() -> {
+                        try {
+                            AwsApiClient.verifyEmailOtp(email, code, newPw);
+                            runOnUiThread(() -> {
+                                dialog.dismiss();
+                                binding.etLoginUsername.setText(email);
+                                Toast.makeText(this, "Email OTP verified! You can log in now.", Toast.LENGTH_LONG).show();
+                            });
+                        } catch (Exception e) {
+                            runOnUiThread(() -> {
+                                btnPos.setEnabled(true);
+                                Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+                            });
+                        }
+                    }).start();
+                }
+            });
+        });
+        dialog.show();
     }
 
    

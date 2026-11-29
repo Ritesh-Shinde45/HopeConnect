@@ -70,6 +70,17 @@
             android:inputType="textPassword"
             android:backgroundTint="#B3E5FC"/>
 
+        <TextView
+            android:id="@+id/tvVerifyOtpLogin"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="8dp"
+            android:text="Verify Email / Reset Password via OTP"
+            android:textColor="#1976D2"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
 
 
         <TextView

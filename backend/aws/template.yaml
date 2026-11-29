@@ -32,6 +32,8 @@ Globals:
         MEDIA_BUCKET: !Ref MediaBucket
         ALERTS_TOPIC_ARN: !Ref AlertsTopic
         REKOGNITION_COLLECTION_ID: !Ref RekognitionCollectionId
+        COGNITO_USER_POOL_ID: !Ref UserPool
+        COGNITO_CLIENT_ID: !Ref UserPoolClient
 
 Resources:
   # ── 1. Authentication (Cognito) ─────────────────────────────────────────────
@@ -408,7 +410,29 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref UsersTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - cognito-idp:SignUp
+                - cognito-idp:ConfirmSignUp
+                - cognito-idp:ResendConfirmationCode
+                - cognito-idp:ForgotPassword
+                - cognito-idp:ConfirmForgotPassword
+                - cognito-idp:AdminGetUser
+              Resource: !GetAtt UserPool.Arn
       Events:
+        SendOtp:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /auth/send-otp
+            Method: POST
+        VerifyOtp:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /auth/verify-otp
+            Method: POST
         RegisterUser:
           Type: HttpApi
           Properties:

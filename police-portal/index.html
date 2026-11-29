@@ -20,6 +20,7 @@
       <nav class="nav">
         <button class="nav-btn active" data-view="cases">Case Queue</button>
         <button class="nav-btn" data-view="matches">AI &amp; CCTV Match Alerts</button>
+        <button class="nav-btn" data-view="cctv">Live CCTV Demo Feed</button>
         <button class="nav-btn" data-view="upload">Upload Official Report</button>
       </nav>
 
@@ -71,6 +72,30 @@
 
       <section id="view-matches" class="view">
         <div id="matchesList" class="card-grid"></div>
+      </section>
+
+      <section id="view-cctv" class="view">
+        <div class="panel" style="max-width:780px;">
+          <h3>Authorised Live CCTV Simulator (Laptop Camera, Phone, or .MP4 Clip)</h3>
+          <p class="subtitle" style="margin-bottom:14px;">
+            Demo Amazon Rekognition face matching in real time. Unmatched frames are discarded locally; only matches above threshold trigger an AWS Alert &amp; SNS notification.
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
+            <input id="cctvSourceLabel" type="text" value="Authorised Demo CCTV • Cam #01" style="flex:1;min-width:220px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;" />
+            <button type="button" id="btnStartWebcam" class="btn primary">Start Laptop / Phone Camera</button>
+            <label class="btn" style="cursor:pointer;display:inline-flex;align-items:center;">
+              Load .MP4 Video Clip
+              <input id="mp4FileInput" type="file" accept="video/*" style="display:none;" />
+            </label>
+            <button type="button" id="btnScanOnce" class="btn approve">Scan Frame Now</button>
+            <button type="button" id="btnStopCctv" class="btn danger">Stop</button>
+          </div>
+          <video id="cctvVideo" autoplay playsinline controls muted style="width:100%;max-height:360px;background:#0f172a;border-radius:12px;"></video>
+          <canvas id="cctvCanvas" style="display:none;"></canvas>
+          <div id="cctvScanStatus" style="margin-top:12px;font-size:14px;font-weight:600;color:#1e293b;">
+            Idle — choose Start Camera or load an .mp4 clip to begin scanning every 3 seconds.
+          </div>
+        </div>
       </section>
 
       <section id="view-upload" class="view">

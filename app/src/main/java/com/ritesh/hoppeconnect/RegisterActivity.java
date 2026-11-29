@@ -43,6 +43,7 @@ public class RegisterActivity extends AppCompatActivity {
    
    
     private boolean googleAuthCompleted = false;
+    private boolean emailOtpVerified    = false;
 
    
     private final ActivityResultLauncher<Intent> googleSignInLauncher =
@@ -77,26 +78,22 @@ public class RegisterActivity extends AppCompatActivity {
    
     
     private void applyGoogleGate() {
-        if (!googleAuthCompleted) {
-           
+        boolean verified = googleAuthCompleted || emailOtpVerified;
+        if (!verified) {
             binding.btnSignUp.setEnabled(false);
             binding.btnSignUp.setAlpha(0.5f);
-            binding.btnSignUp.setText("Sign in with Google first");
+            binding.btnSignUp.setText("Verify Email OTP or Google first");
 
-           
-            binding.etEmail.setFocusable(false);
-            binding.etEmail.setFocusableInTouchMode(false);
-            binding.etEmail.setClickable(false);
-            binding.etEmail.setHint("Filled automatically after Google sign-in");
-            binding.etEmail.setAlpha(0.6f);
-
+            binding.etEmail.setFocusable(true);
+            binding.etEmail.setFocusableInTouchMode(true);
+            binding.etEmail.setClickable(true);
+            binding.etEmail.setHint("example@email.com");
+            binding.etEmail.setAlpha(1.0f);
         } else {
-           
             binding.btnSignUp.setEnabled(true);
             binding.btnSignUp.setAlpha(1.0f);
             binding.btnSignUp.setText("SIGNUP");
 
-           
             binding.etEmail.setFocusable(false);
             binding.etEmail.setFocusableInTouchMode(false);
             binding.etEmail.setClickable(false);
@@ -257,11 +254,13 @@ public class RegisterActivity extends AppCompatActivity {
                 googleSignInClient.signOut().addOnCompleteListener(t ->
                         googleSignInLauncher.launch(googleSignInClient.getSignInIntent())));
 
+        binding.btnSendOtp.setOnClickListener(v -> sendRegistrationOtp());
+        binding.btnVerifyOtp.setOnClickListener(v -> verifyRegistrationOtp());
+
         binding.btnSignUp.setOnClickListener(v -> {
-           
-            if (!googleAuthCompleted) {
+            if (!googleAuthCompleted && !emailOtpVerified) {
                 Toast.makeText(this,
-                        "Please sign in with Google first to verify your identity.",
+                        "Please verify your email via OTP or sign in with Google first.",
                         Toast.LENGTH_LONG).show();
                 return;
             }
@@ -275,6 +274,71 @@ public class RegisterActivity extends AppCompatActivity {
             startActivity(i);
             finish();
         });
+    }
+
+    private void sendRegistrationOtp() {
+        String email = binding.etEmail.getText().toString().trim();
+        String name  = binding.etName.getText().toString().trim();
+        if (email.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            binding.etEmail.setError("Enter a valid email address");
+            return;
+        }
+        binding.btnSendOtp.setEnabled(false);
+        binding.btnSendOtp.setText("Sending...");
+        new Thread(() -> {
+            try {
+                AwsApiClient.sendEmailOtp(email, name.isEmpty() ? "HopeConnect User" : name);
+                runOnUiThread(() -> {
+                    binding.btnSendOtp.setEnabled(true);
+                    binding.btnSendOtp.setText("Resend");
+                    binding.layoutOtpVerify.setVisibility(View.VISIBLE);
+                    binding.tvOtpStatus.setText("6-digit OTP sent to " + email);
+                    binding.tvOtpStatus.setTextColor(Color.parseColor("#1976D2"));
+                    Toast.makeText(this, "OTP sent to " + email, Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    binding.btnSendOtp.setEnabled(true);
+                    binding.btnSendOtp.setText("Send OTP");
+                    binding.tvOtpStatus.setText("OTP failed: " + e.getMessage());
+                    binding.tvOtpStatus.setTextColor(Color.RED);
+                });
+            }
+        }).start();
+    }
+
+    private void verifyRegistrationOtp() {
+        String email = binding.etEmail.getText().toString().trim();
+        String code  = binding.etOtpCode.getText().toString().trim();
+        if (code.length() < 4) {
+            binding.etOtpCode.setError("Enter the 6-digit OTP from your email");
+            return;
+        }
+        binding.btnVerifyOtp.setEnabled(false);
+        binding.btnVerifyOtp.setText("Checking...");
+        new Thread(() -> {
+            try {
+                AwsApiClient.verifyEmailOtp(email, code, null);
+                runOnUiThread(() -> {
+                    emailOtpVerified = true;
+                    binding.btnVerifyOtp.setEnabled(false);
+                    binding.btnVerifyOtp.setText("Verified ✓");
+                    binding.btnSendOtp.setVisibility(View.GONE);
+                    binding.layoutOtpVerify.setVisibility(View.GONE);
+                    binding.tvOtpStatus.setText("Email verified via AWS Cognito OTP ✓");
+                    binding.tvOtpStatus.setTextColor(Color.parseColor("#2E7D32"));
+                    applyGoogleGate();
+                    Toast.makeText(this, "Email verified!", Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    binding.btnVerifyOtp.setEnabled(true);
+                    binding.btnVerifyOtp.setText("Verify OTP");
+                    binding.tvOtpStatus.setText(e.getMessage());
+                    binding.tvOtpStatus.setTextColor(Color.RED);
+                });
+            }
+        }).start();
     }
 
    
@@ -296,9 +360,10 @@ public class RegisterActivity extends AppCompatActivity {
        
         if (email.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             Toast.makeText(this,
-                    "Email is missing. Please sign in with Google again.",
+                    "Please enter and verify a valid email address.",
                     Toast.LENGTH_LONG).show();
             googleAuthCompleted = false;
+            emailOtpVerified = false;
             applyGoogleGate();
             return;
         }
@@ -334,15 +399,16 @@ public class RegisterActivity extends AppCompatActivity {
                 }
 
                 Map<String, Object> data = new HashMap<>();
-                data.put("name",     name);
-                data.put("username", username);
-                data.put("mobile",   fMobile);
-                data.put("phone",    fMobile);
-                data.put("email",    email);
-                data.put("password", password);
-                data.put("address",  address);
-                data.put("location", address);
-                data.put("role",     isAdmin ? "admin" : "user");
+                data.put("name",          name);
+                data.put("username",      username);
+                data.put("mobile",        fMobile);
+                data.put("phone",         fMobile);
+                data.put("email",         email);
+                data.put("emailVerified", true);
+                data.put("password",      password);
+                data.put("address",       address);
+                data.put("location",      address);
+                data.put("role",          isAdmin ? "admin" : "user");
 
                 JsonObject res = AwsApiClient.register(data);
                 JsonObject createdUser = AwsApiClient.obj(res, "user");
@@ -403,7 +469,7 @@ public class RegisterActivity extends AppCompatActivity {
 
     private void setLoading(boolean loading) {
         runOnUiThread(() -> {
-            binding.btnSignUp.setEnabled(!loading && googleAuthCompleted);
+            binding.btnSignUp.setEnabled(!loading && (googleAuthCompleted || emailOtpVerified));
             binding.btnSignUp.setText(loading ? "Registering..." : "SIGNUP");
             binding.progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
         });

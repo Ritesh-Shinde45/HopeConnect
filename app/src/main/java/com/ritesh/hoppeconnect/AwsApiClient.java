@@ -142,6 +142,31 @@ public final class AwsApiClient {
         return post("/auth/change-password", body);
     }
 
+    public static JsonObject sendEmailOtp(String email, String name) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("email", email);
+        if (name != null && !name.isEmpty()) body.put("name", name);
+        return post("/auth/send-otp", body);
+    }
+
+    public static JsonObject verifyEmailOtp(String email, String code, String newPassword) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("email", email);
+        body.put("code", code);
+        if (newPassword != null && !newPassword.isEmpty()) body.put("newPassword", newPassword);
+        return post("/auth/verify-otp", body);
+    }
+
+    public static List<JsonObject> listAlerts(int limit) throws Exception {
+        return toObjectList(get("/alerts?limit=" + Math.max(1, limit)), "alerts");
+    }
+
+    public static JsonObject updateAlertStatus(String alertId, String status) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("status", status);
+        return patch("/alerts/" + enc(alertId), body);
+    }
+
     public static JsonObject getUser(String userId) throws Exception {
         JsonObject res = get("/users/" + enc(userId));
         return obj(res, "user");
@@ -363,15 +388,20 @@ public final class AwsApiClient {
                 : "—";
         boolean blocked = boolVal(obj, "isBlocked") || boolVal(obj, "blocked");
         String status = blocked ? "blocked" : str(obj, "status", "active");
-        return new UserModel(
+        UserModel model = new UserModel(
                 str(obj, "userId", str(obj, "id", "")),
                 str(obj, "name", "Unknown"),
                 str(obj, "email", ""),
-                str(obj, "phone", ""),
+                str(obj, "username", str(obj, "phone", "")),
                 status,
                 date,
                 intVal(obj, "reportsCount")
         );
+        model.role = str(obj, "role", "user");
+        model.phone = str(obj, "mobile", str(obj, "phone", ""));
+        model.location = str(obj, "address", str(obj, "location", ""));
+        model.emailVerified = boolVal(obj, "emailVerified");
+        return model;
     }
 
     public static String resolveMediaUrl(String value) {

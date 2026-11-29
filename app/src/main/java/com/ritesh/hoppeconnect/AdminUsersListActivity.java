@@ -64,6 +64,28 @@ public class AdminUsersListActivity extends AppCompatActivity {
         adapter = new AdminUserAdapter(displayed, new AdminUserAdapter.Listener() {
             @Override public void onSuspend(UserModel u, int pos)  { setStatus(u, "suspended"); }
             @Override public void onActivate(UserModel u, int pos) { setStatus(u, "active");    }
+            @Override public void onManageUser(UserModel u, int pos) {
+                String[] actions = {"Promote to Police", "Promote to Admin", "Set as User", "Mark Email Verified"};
+                new androidx.appcompat.app.AlertDialog.Builder(AdminUsersListActivity.this)
+                        .setTitle("Manage: " + u.name)
+                        .setItems(actions, (d, which) -> new Thread(() -> {
+                            try {
+                                Map<String, Object> up = new HashMap<>();
+                                if (which == 0) { up.put("role", "police"); u.role = "police"; }
+                                else if (which == 1) { up.put("role", "admin"); u.role = "admin"; }
+                                else if (which == 2) { up.put("role", "user"); u.role = "user"; }
+                                else { up.put("emailVerified", true); u.emailVerified = true; }
+                                AwsApiClient.updateUser(u.id, up);
+                                runOnUiThread(() -> {
+                                    applyFilter();
+                                    Toast.makeText(AdminUsersListActivity.this, "Updated " + u.name, Toast.LENGTH_SHORT).show();
+                                });
+                            } catch (Exception e) {
+                                runOnUiThread(() -> Toast.makeText(AdminUsersListActivity.this, e.getMessage(), Toast.LENGTH_SHORT).show());
+                            }
+                        }).start())
+                        .show();
+            }
         });
         rv.setAdapter(adapter);
 

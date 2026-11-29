@@ -205,6 +205,30 @@ class AwsHandlersTest(unittest.TestCase):
             })
         self.assertEqual(login_ok["statusCode"], 200)
 
+    def test_auth_send_and_verify_email_otp(self):
+        fake_users = MagicMock()
+        fake_cognito = MagicMock()
+        fake_users.query.return_value = {"Items": [{"userId": "u1", "email": "otp@example.com"}]}
+        with patch.object(auth_handler, "_get_table", return_value=fake_users), \
+             patch.object(auth_handler, "_get_cognito", return_value=fake_cognito), \
+             patch.dict(os.environ, {"COGNITO_CLIENT_ID": "cid", "COGNITO_USER_POOL_ID": "pid"}):
+            send_res = auth_handler.lambda_handler({
+                "rawPath": "/auth/send-otp",
+                "requestContext": {"http": {"method": "POST"}},
+                "body": json.dumps({"email": "otp@example.com", "name": "Test User"}),
+            })
+            self.assertEqual(send_res["statusCode"], 200)
+            fake_cognito.sign_up.assert_called_once()
+
+            ver_res = auth_handler.lambda_handler({
+                "rawPath": "/auth/verify-otp",
+                "requestContext": {"http": {"method": "POST"}},
+                "body": json.dumps({"email": "otp@example.com", "code": "123456"}),
+            })
+            self.assertEqual(ver_res["statusCode"], 200)
+            fake_cognito.confirm_sign_up.assert_called_once()
+            fake_users.update_item.assert_called_once()
+
     def test_community_notifications_and_messages(self):
         fake_table = MagicMock()
         with patch.object(community_handler, "_table", return_value=fake_table):

@@ -4,59 +4,83 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="12dp"
-    app:cardCornerRadius="20dp"
+    android:layout_marginBottom="12dp"
+    app:cardCornerRadius="18dp"
     app:cardElevation="6dp"
-    app:cardUseCompatPadding="true">
+    app:strokeWidth="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp"
-        android:paddingTop="40dp"
-        android:background="@color/brand_primary">
+        android:padding="18dp"
+        android:background="@color/navy_primary">
 
-        <!-- Logo -->
-        <com.google.android.material.imageview.ShapeableImageView
-            android:id="@+id/adminProfileImage"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:src="@drawable/dp"
-            android:scaleType="centerCrop"
-            app:shapeAppearanceOverlay="@style/CircleImage"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="HopeConnect"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:textColor="@android:color/white"/>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Admin Panel"
-            android:textSize="12sp"
-            android:textColor="#CCFFFFFF"
-            android:layout_marginBottom="16dp"/>
-
-        <!-- Admin Info -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:background="@drawable/bg_button_danger_outline"
+            android:layout_marginBottom="14dp">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/adminProfileImage"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:src="@drawable/dp"
+                android:scaleType="centerCrop"
+                app:shapeAppearanceOverlay="@style/CircleImage"/>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="HopeConnect Command"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@android:color/white"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Super Admin &amp; Authority Console"
+                    android:textSize="12sp"
+                    android:textColor="#BFD7FF"/>
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="AWS LIVE"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:textColor="#0F172A"
+                android:background="@drawable/bg_chip_success"
+                android:backgroundTint="#4ADE80"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="#1E293B"
             android:padding="10dp">
 
             <TextView
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
                 android:gravity="center"
                 android:text="SA"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="@android:color/white"
                 android:background="@drawable/bg_circle_brand"
@@ -71,17 +95,18 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Super Admin"
+                    android:text="Administrator"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     android:textColor="@android:color/white"/>
 
                 <TextView
+                    android:id="@+id/tv_admin_header_email"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="riteshshinde472@gmail.com"
+                    android:text="ap-south-1 • DynamoDB + S3 + Rekognition"
                     android:textSize="11sp"
-                    android:textColor="#CCFFFFFF"/>
+                    android:textColor="#CBD5E1"/>
             </LinearLayout>
         </LinearLayout>
 

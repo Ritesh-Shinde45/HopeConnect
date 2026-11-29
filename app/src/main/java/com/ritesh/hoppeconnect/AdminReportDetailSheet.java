@@ -122,14 +122,29 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
 
         Button btnApprove    = v.findViewById(R.id.btn_detail_approve);
         Button btnFake       = v.findViewById(R.id.btn_detail_fake);
+        Button btnFound      = v.findViewById(R.id.btn_detail_found);
+        Button btnEdit       = v.findViewById(R.id.btn_detail_edit);
+        Button btnReindex    = v.findViewById(R.id.btn_detail_reindex);
         Button btnClose      = v.findViewById(R.id.btn_detail_close);
         Button btnDelete     = v.findViewById(R.id.btn_detail_delete);
         Button btnChat       = v.findViewById(R.id.btn_detail_chat);
         Button btnViewDetail = v.findViewById(R.id.btn_view_report_detail);
 
         boolean isPending = "pending".equalsIgnoreCase(status);
-        btnApprove.setVisibility(isPending ? View.VISIBLE : View.GONE);
-        btnFake   .setVisibility(isPending ? View.VISIBLE : View.GONE);
+        btnApprove.setVisibility("active".equalsIgnoreCase(status) ? View.GONE : View.VISIBLE);
+        btnFake   .setVisibility("fake".equalsIgnoreCase(status) ? View.GONE : View.VISIBLE);
+        if (btnFound != null) {
+            btnFound.setVisibility("found".equalsIgnoreCase(status) || "resolved".equalsIgnoreCase(status)
+                    ? View.GONE : View.VISIBLE);
+            btnFound.setOnClickListener(x -> updateAndDismiss(id, "found"));
+        }
+        if (btnEdit != null) {
+            btnEdit.setOnClickListener(x -> showEditCaseDialog(id, name,
+                    b.getString(ARG_AGE, ""), b.getString(ARG_LOCATION, "")));
+        }
+        if (btnReindex != null) {
+            btnReindex.setOnClickListener(x -> reindexCaseFace(id, photoId));
+        }
 
         btnApprove   .setOnClickListener(x -> updateAndDismiss(id, "active"));
         btnFake      .setOnClickListener(x -> updateAndDismiss(id, "fake"));
@@ -137,6 +152,94 @@ public class AdminReportDetailSheet extends BottomSheetDialogFragment {
         btnDelete    .setOnClickListener(x -> confirmAndDelete(id));
         btnChat      .setOnClickListener(x -> openChatWithReporter(userId, reporterName));
         btnViewDetail.setOnClickListener(x -> openReportDetail(id));
+    }
+
+    private void showEditCaseDialog(String docId, String curName, String curAge, String curLocation) {
+        if (!isAdded()) return;
+        android.widget.LinearLayout box = new android.widget.LinearLayout(requireContext());
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(48, 24, 48, 12);
+
+        android.widget.EditText etName = new android.widget.EditText(requireContext());
+        etName.setHint("Full Name");
+        etName.setText(curName);
+        box.addView(etName);
+
+        android.widget.EditText etAge = new android.widget.EditText(requireContext());
+        etAge.setHint("Age");
+        etAge.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        etAge.setText(curAge.replaceAll("[^0-9]", ""));
+        box.addView(etAge);
+
+        android.widget.EditText etLoc = new android.widget.EditText(requireContext());
+        etLoc.setHint("Last Seen Location / Station");
+        etLoc.setText("—".equals(curLocation) ? "" : curLocation);
+        box.addView(etLoc);
+
+        android.widget.EditText etNotes = new android.widget.EditText(requireContext());
+        etNotes.setHint("Admin Verification / Notes (optional)");
+        box.addView(etNotes);
+
+        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle("Edit Missing Case")
+                .setView(box)
+                .setPositiveButton("Save Changes", (d, w) -> {
+                    Map<String, Object> updates = new HashMap<>();
+                    String n = etName.getText().toString().trim();
+                    String a = etAge.getText().toString().trim();
+                    String l = etLoc.getText().toString().trim();
+                    String nt = etNotes.getText().toString().trim();
+                    if (!n.isEmpty()) updates.put("name", n);
+                    if (!a.isEmpty()) {
+                        try { updates.put("age", Integer.parseInt(a)); } catch (Exception ignored) {}
+                    }
+                    if (!l.isEmpty()) updates.put("lastSeenLocation", l);
+                    if (!nt.isEmpty()) updates.put("description", nt);
+                    if (updates.isEmpty()) return;
+
+                    new Thread(() -> {
+                        try {
+                            AwsApiClient.updateCase(docId, updates);
+                            if (getActivity() == null) return;
+                            getActivity().runOnUiThread(() -> {
+                                Toast.makeText(getContext(), "Case updated ✓", Toast.LENGTH_SHORT).show();
+                                if (listener != null) listener.onReportUpdated();
+                                dismiss();
+                            });
+                        } catch (Exception e) {
+                            if (getActivity() != null)
+                                getActivity().runOnUiThread(() ->
+                                        Toast.makeText(getContext(), "Update failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                        }
+                    }).start();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void reindexCaseFace(String docId, String photoUrlOrId) {
+        Toast.makeText(getContext(), "Indexing face in Amazon Rekognition...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try {
+                String key = extractS3Key(photoUrlOrId);
+                if (key.isEmpty()) {
+                    JsonObject doc = AwsApiClient.getCase(docId);
+                    for (String url : AwsApiClient.strList(doc, "photoUrls")) {
+                        key = extractS3Key(url);
+                        if (!key.isEmpty()) break;
+                    }
+                }
+                if (key.isEmpty()) throw new Exception("No S3 photo found on this case");
+                AwsApiClient.indexFace(docId, key);
+                if (getActivity() == null) return;
+                getActivity().runOnUiThread(() ->
+                        Toast.makeText(getContext(), "Indexed into AWS Rekognition ✓", Toast.LENGTH_SHORT).show());
+            } catch (Exception e) {
+                if (getActivity() != null)
+                    getActivity().runOnUiThread(() ->
+                            Toast.makeText(getContext(), "Index failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start();
     }
 
     private void loadFirstReportPhoto(String reportId, ImageView ivPhoto) {

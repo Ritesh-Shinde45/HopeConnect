@@ -109,23 +109,80 @@
                 android:inputType="phone"
                 android:backgroundTint="#B3E5FC"
                 android:textColor="@color/black"/>
-            <!-- Email -->
+            <!-- Email + Free-Tier Cognito OTP Verification -->
             <TextView
                 android:layout_marginTop="16dp"
-                android:text="Email"
+                android:text="Email *"
                 android:textColor="@color/navy_primary"
                 android:textSize="12sp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
-            <EditText
-                android:id="@+id/etEmail"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="example@email.com"
-                android:textSize="16sp"
-                android:inputType="textEmailAddress"
-                android:backgroundTint="#B3E5FC"
-                android:textColor="@color/black"/>
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+                <EditText
+                    android:id="@+id/etEmail"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="example@email.com"
+                    android:textSize="16sp"
+                    android:inputType="textEmailAddress"
+                    android:backgroundTint="#B3E5FC"
+                    android:textColor="@color/black"/>
+                <Button
+                    android:id="@+id/btnSendOtp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="8dp"
+                    android:backgroundTint="#1976D2"
+                    android:text="Send OTP"
+                    android:textSize="11sp"
+                    android:textColor="@color/white"
+                    android:paddingHorizontal="12dp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/layoutOtpVerify"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="8dp"
+                android:visibility="gone">
+                <EditText
+                    android:id="@+id/etOtpCode"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Enter 6-digit email OTP"
+                    android:maxLength="6"
+                    android:inputType="number"
+                    android:textSize="15sp"
+                    android:backgroundTint="#B3E5FC"
+                    android:textColor="@color/black"/>
+                <Button
+                    android:id="@+id/btnVerifyOtp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="8dp"
+                    android:backgroundTint="#2E7D32"
+                    android:text="Verify OTP"
+                    android:textSize="11sp"
+                    android:textColor="@color/white"
+                    android:paddingHorizontal="12dp"/>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvOtpStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Verify via Email OTP or Continue with Google below"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp"/>
 
             <!-- Password -->
             <TextView

@@ -15,6 +15,7 @@ const statusFilter = document.getElementById("statusFilter");
 const titles = {
   cases: "Active & Pending Cases",
   matches: "AI & CCTV Match Alerts",
+  cctv: "Live CCTV Demo Feed (Rekognition AI)",
   upload: "Upload Official Police Report"
 };
 
@@ -307,5 +308,96 @@ function escapeHtml(str) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
   }[m]));
 }
+
+// ── Live CCTV Webcam / .MP4 Demo Scanner ──────────────────────────────────
+let cctvStream = null;
+let cctvTimer = null;
+const cctvVideo = document.getElementById("cctvVideo");
+const cctvCanvas = document.getElementById("cctvCanvas");
+const cctvStatus = document.getElementById("cctvScanStatus");
+
+function stopCctvFeed() {
+  if (cctvTimer) { clearInterval(cctvTimer); cctvTimer = null; }
+  if (cctvStream) {
+    cctvStream.getTracks().forEach((t) => t.stop());
+    cctvStream = null;
+  }
+  if (cctvVideo) {
+    cctvVideo.pause();
+    cctvVideo.srcObject = null;
+    if (cctvVideo.src && cctvVideo.src.startsWith("blob:")) {
+      URL.revokeObjectURL(cctvVideo.src);
+    }
+    cctvVideo.removeAttribute("src");
+    cctvVideo.load();
+  }
+  if (cctvStatus) cctvStatus.textContent = "Feed stopped.";
+}
+
+async function scanCurrentCctvFrame() {
+  if (!state.liveConfig || !cctvVideo || cctvVideo.readyState < 2) return;
+  const w = cctvVideo.videoWidth || 640;
+  const h = cctvVideo.videoHeight || 480;
+  if (!w || !h) return;
+
+  cctvCanvas.width = Math.min(w, 800);
+  cctvCanvas.height = Math.round(h * (cctvCanvas.width / w));
+  const ctx = cctvCanvas.getContext("2d");
+  ctx.drawImage(cctvVideo, 0, 0, cctvCanvas.width, cctvCanvas.height);
+
+  const dataUrl = cctvCanvas.toDataURL("image/jpeg", 0.82);
+  const b64 = dataUrl.split(",")[1];
+  const srcLabel = (document.getElementById("cctvSourceLabel")?.value || "Authorised Demo CCTV").trim();
+
+  try {
+    cctvStatus.textContent = "Scanning frame with Amazon Rekognition...";
+    const res = await fetch(`${state.liveConfig.awsEndpoint}/ai/match`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imageBase64: b64, threshold: 75, source: srcLabel })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    if (data.count > 0) {
+      const top = data.matches[0];
+      cctvStatus.style.color = "#dc2626";
+      cctvStatus.textContent = `MATCH DETECTED: ${top.name || top.reportId} (${top.similarity}% confidence) — Alert logged & SNS triggered!`;
+      await loadLiveAwsData(state.liveConfig.awsEndpoint);
+    } else {
+      cctvStatus.style.color = "#15803d";
+      cctvStatus.textContent = `Scanned at ${new Date().toLocaleTimeString()} — No match (frame discarded for privacy).`;
+    }
+  } catch (err) {
+    cctvStatus.style.color = "#b45309";
+    cctvStatus.textContent = `Scan note: ${err.message}`;
+  }
+}
+
+document.getElementById("btnStartWebcam")?.addEventListener("click", async () => {
+  stopCctvFeed();
+  try {
+    cctvStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    cctvVideo.srcObject = cctvStream;
+    await cctvVideo.play();
+    cctvStatus.textContent = "Live camera active — auto-scanning every 3 seconds...";
+    cctvTimer = setInterval(scanCurrentCctvFrame, 3000);
+  } catch (err) {
+    cctvStatus.textContent = `Camera access error: ${err.message}`;
+  }
+});
+
+document.getElementById("mp4FileInput")?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  stopCctvFeed();
+  cctvVideo.src = URL.createObjectURL(file);
+  cctvVideo.loop = true;
+  await cctvVideo.play();
+  cctvStatus.textContent = `Playing ${file.name} — auto-scanning every 3 seconds...`;
+  cctvTimer = setInterval(scanCurrentCctvFrame, 3000);
+});
+
+document.getElementById("btnScanOnce")?.addEventListener("click", scanCurrentCctvFrame);
+document.getElementById("btnStopCctv")?.addEventListener("click", stopCctvFeed);
 
 initBackendFromConfigFile();

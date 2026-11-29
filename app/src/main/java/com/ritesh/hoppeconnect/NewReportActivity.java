@@ -85,9 +85,12 @@ public class NewReportActivity extends AppCompatActivity {
 
    
     private ActivityResultLauncher<String>   pickImageLauncher;
+    private ActivityResultLauncher<Uri>      takePhotoLauncher;
     private ActivityResultLauncher<String>   requestPermLauncher;
+    private ActivityResultLauncher<String>   requestCameraPermLauncher;
     private ActivityResultLauncher<String>   pickDocLauncher;
     private ActivityResultLauncher<String[]> locationPermLauncher;
+    private Uri pendingCameraUri = null;
 
    
     private Calendar calendar;
@@ -188,39 +191,92 @@ public class NewReportActivity extends AppCompatActivity {
                 new ActivityResultContracts.GetContent(),
                 uri -> { if (uri != null) setPhotoUri(currentPhotoIndex, uri); });
 
+        takePhotoLauncher = registerForActivityResult(
+                new ActivityResultContracts.TakePicture(),
+                success -> {
+                    if (success && pendingCameraUri != null) {
+                        setPhotoUri(currentPhotoIndex, pendingCameraUri);
+                    }
+                });
+
         requestPermLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
                 granted -> {
-                    if (granted) pickImageLauncher.launch("image/*");
-                    else Toast.makeText(this, "Permission denied", Toast.LENGTH_SHORT).show();
+                    if (granted) {
+                        pickImageLauncher.launch("image/*");
+                    } else {
+                        Toast.makeText(this,
+                                "Please allow Photos & Media permission to select images",
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+
+        requestCameraPermLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                granted -> {
+                    if (granted) {
+                        openCameraCapture();
+                    } else {
+                        Toast.makeText(this, "Camera permission denied", Toast.LENGTH_SHORT).show();
+                    }
                 });
 
         for (int i = 0; i < photoCards.size(); i++) {
             final int idx = i;
             View card = photoCards.get(idx);
-            if (card != null) {
-                card.setOnClickListener(v -> {
-                    if (photoUris.get(idx) == null) {
-                        currentPhotoIndex = idx;
-                        launchImagePicker();
-                    }
-                });
-            }
+            View ph   = photoPlaceholders.get(idx);
+            View.OnClickListener openSlot = v -> {
+                if (photoUris.get(idx) == null) {
+                    currentPhotoIndex = idx;
+                    launchImagePicker();
+                }
+            };
+            if (card != null) card.setOnClickListener(openSlot);
+            if (ph   != null) ph.setOnClickListener(openSlot);
+
             ImageButton remove = photoRemoveButtons.get(idx);
             if (remove != null) remove.setOnClickListener(v -> removePhoto(idx));
         }
     }
 
     private void launchImagePicker() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES)
-                    == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                pickImageLauncher.launch("image/*");
-            } else {
-                requestPermLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES);
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Add Photo")
+                .setItems(new String[]{"Choose from Gallery / Photos", "Take Photo with Camera"}, (d, which) -> {
+                    if (which == 0) {
+                        String perm = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                                ? Manifest.permission.READ_MEDIA_IMAGES
+                                : Manifest.permission.READ_EXTERNAL_STORAGE;
+                        if (ContextCompat.checkSelfPermission(this, perm)
+                                == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            pickImageLauncher.launch("image/*");
+                        } else {
+                            requestPermLauncher.launch(perm);
+                        }
+                    } else {
+                        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                                == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            openCameraCapture();
+                        } else {
+                            requestCameraPermLauncher.launch(Manifest.permission.CAMERA);
+                        }
+                    }
+                })
+                .show();
+    }
+
+    private void openCameraCapture() {
+        try {
+            android.content.ContentValues values = new android.content.ContentValues();
+            values.put(android.provider.MediaStore.Images.Media.TITLE,
+                    "hopeconnect_" + System.currentTimeMillis());
+            pendingCameraUri = getContentResolver().insert(
+                    android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (pendingCameraUri != null) {
+                takePhotoLauncher.launch(pendingCameraUri);
             }
-        } else {
-            pickImageLauncher.launch("image/*");
+        } catch (Exception e) {
+            Toast.makeText(this, "Cannot open camera: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
